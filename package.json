@@ -1,24 +1,23 @@
 {
 	"name": "@codeeditorland/worker",
 	"version": "0.0.1",
-	"private": false,
+	"type": "module",
 	"description": "Worker 🍩",
-	"homepage": "https://GitHub.Com/CodeEditorLand/Worker?tab=readme-ov-file",
-	"bugs": {
-		"url": "https://GitHub.Com/CodeEditorLand/Worker/issues"
-	},
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/CodeEditorLand/Worker.git"
 	},
-	"license": "SEE LICENSE IN LICENSE",
+	"homepage": "https://GitHub.Com/CodeEditorLand/Worker?tab=readme-ov-file",
+	"bugs": {
+		"url": "https://GitHub.Com/CodeEditorLand/Worker/issues"
+	},
 	"author": {
 		"name": "Source 🖋️ Open 👐🏻",
 		"email": "Source/Open@Editor.Land",
 		"url": "https://Editor.Land"
 	},
-	"sideEffects": true,
-	"type": "module",
+	"license": "SEE LICENSE IN LICENSE",
+	"private": false,
 	"scripts": {
 		"Run": "bash Source/Run.sh",
 		"prepublishOnly": "bash Source/prepublishOnly.sh"
@@ -35,5 +34,6 @@
 	"publishConfig": {
 		"access": "public",
 		"provenance": true
-	}
+	},
+	"sideEffects": true
 }

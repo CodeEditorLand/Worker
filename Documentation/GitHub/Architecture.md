@@ -3,13 +3,17 @@
 		<td colspan="1">
 			<h3 align="center">
 				<picture>
-					<source media="(prefers-color-scheme: dark)" srcset="https://editor.land/Dark/Image/GitHub/Land.svg">
-					<source media="(prefers-color-scheme: light)" srcset="https://editor.land/Image/GitHub/Land.svg">
-					<img width="28" alt="Land Logo" src="https://editor.land/Image/GitHub/Land.svg">
+					<source media="(prefers-color-scheme: dark)" srcset="https://editor.land/Dark/Image/GitHub/Land.svg" />
+					<source media="(prefers-color-scheme: light)" srcset="https://editor.land/Image/GitHub/Land.svg" />
+					<img width="28" alt="Land Logo" src="https://editor.land/Image/GitHub/Land.svg" />
 				</picture>
 			</h3>
 		</td>
-		<td colspan="3" valign="top"><h3 align="center">Worker</h3></td>
+		<td colspan="3" valign="top">
+			<h3 align="center">
+				Worker
+			</h3>
+		</td>
 	</tr>
 </table>
 
@@ -80,12 +84,12 @@ graph TB
 - It implements a custom CSS import interceptor.
 - It is registered by `Sky` at application startup.
 
-| Attribute | Value |
-| -------- | -------- |
-| Language | `TypeScript` (compiled via `ESBuild`) |
-| Runtime | `ServiceWorker` API (browser built-in) |
-| Dependencies | None (zero runtime deps) |
-| Consumed by | `Sky` (registered at startup) |
+| Attribute    | Value                                  |
+| ------------ | -------------------------------------- |
+| Language     | `TypeScript` (compiled via `ESBuild`)  |
+| Runtime      | `ServiceWorker` API (browser built-in) |
+| Dependencies | None (zero runtime deps)               |
+| Consumed by  | `Sky` (registered at startup)          |
 
 ```mermaid
 graph LR
@@ -131,13 +135,13 @@ graph TB
 
 ### Module Map 🗺️
 
-| Path | Purpose |
-| -------- | -------- |
-| `Source/Worker/Worker.ts` | Main service worker script |
-| `Source/Worker/CSS/` | Dynamic CSS loading module |
-| `Source/Worker/Policy.ts` | Cache policy definitions |
-| `Source/Worker/Register.ts` | Registration and update management |
-| `Source/Telemetry/Bridge.ts` | Service worker telemetry bridge |
+| Path                         | Purpose                            |
+| ---------------------------- | ---------------------------------- |
+| `Source/Worker/Worker.ts`    | Main service worker script         |
+| `Source/Worker/CSS/`         | Dynamic CSS loading module         |
+| `Source/Worker/Policy.ts`    | Cache policy definitions           |
+| `Source/Worker/Register.ts`  | Registration and update management |
+| `Source/Telemetry/Bridge.ts` | Service worker telemetry bridge    |
 
 ---
 
@@ -147,12 +151,12 @@ graph TB
 
 ### Cache Categories 🗺️
 
-| Cache Name | Strategy | Resources | Duration |
-| -------- | -------- | -------- | -------- |
-| `CACHE_CORE` | Network-first | Navigation requests (HTML pages, app shell) | Session |
-| `CACHE_ASSET` | Cache-first | Static assets (JS, CSS, fonts, images) | 7 days |
-| `CACHE_EXT` | Cache-first | Extension assets | 24 hours |
-| (none) | Network-only | External resources (CDN, API calls) | N/A |
+| Cache Name    | Strategy      | Resources                                   | Duration |
+| ------------- | ------------- | ------------------------------------------- | -------- |
+| `CACHE_CORE`  | Network-first | Navigation requests (HTML pages, app shell) | Session  |
+| `CACHE_ASSET` | Cache-first   | Static assets (JS, CSS, fonts, images)      | 7 days   |
+| `CACHE_EXT`   | Cache-first   | Extension assets                            | 24 hours |
+| (none)        | Network-only  | External resources (CDN, API calls)         | N/A      |
 
 ```mermaid
 graph TB
@@ -272,12 +276,12 @@ sequenceDiagram
 
 ### Benefits 📊
 
-| Aspect | Without Worker | With Worker |
-| -------- | -------- | -------- |
+| Aspect      | Without Worker                  | With Worker                     |
+| ----------- | ------------------------------- | ------------------------------- |
 | CSS loading | Imported as JS string in bundle | Native browser `<link>` loading |
-| CSS cascade | Bundle-dependent ordering | Proper cascade via DOM order |
-| Source maps | Lost during JS bundling | Preserved via native loading |
-| Hot reload | Requires full rebuild | Works with CSS-only refresh |
+| CSS cascade | Bundle-dependent ordering       | Proper cascade via DOM order    |
+| Source maps | Lost during JS bundling         | Preserved via native loading    |
+| Hot reload  | Requires full rebuild           | Works with CSS-only refresh     |
 
 ---
 
@@ -395,10 +399,10 @@ graph LR
 
 ## Shim Compatibility ⚙️
 
-| Low-Level Shim | Coverage Shim |
-| -------- | -------- |
+| Low-Level Shim                | Coverage Shim                   |
+| ----------------------------- | ------------------------------- |
 | Tier: `TierShim=Own\|Preempt` | Tier: `TierShim=Proxy\|Replace` |
-| Engine prototype hooks | Service routing + audit |
+| Engine prototype hooks        | Service routing + audit         |
 
 > This Element supports the `Land` deep-shim interception system. Gated behind
 > `TierShim` env var (default: `None` - zero overhead).

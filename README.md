@@ -64,9 +64,9 @@ through policy-based routing, serving cached assets and producing CSS-loader
 
 Web applications that lose connectivity force users to stare at blank screens
 and re-authenticate. `Worker` solves this by implementing multiple caching
-strategies (`network-first` for navigation, `cache-first` for static assets)
-and encrypting authentication tokens at rest in cache storage - no script on
-the page can read them.
+strategies (`network-first` for navigation, `cache-first` for static assets) and
+encrypting authentication tokens at rest in cache storage - no script on the
+page can read them.
 
 `Worker` is engineered to:
 
@@ -76,8 +76,8 @@ the page can read them.
    the install-time precache list is intentionally empty (see
    [Caching Strategies](#caching-strategies)).
 2. **Enable Full Offline Support** - Serve the entire application shell and all
-   cached assets without network connectivity, with transparent fallback
-   through the `Cache Storage` API.
+   cached assets without network connectivity, with transparent fallback through
+   the `Cache Storage` API.
 3. **Handle Dynamic CSS Loading** - Intercept `JavaScript` `import` of CSS
    modules and respond with produced `JavaScript` that triggers standard
    `<link>` tag injection, bypassing the browser's restrictions on dynamic CSS
@@ -240,11 +240,11 @@ sequenceDiagram
 
 ## Caching Strategies 📦
 
-| Strategy | Cache Name | URL Pattern | Behavior |
-| -------- | -------- | -------- | -------- |
-| **Network-First** | `CACHE_CORE` | `/Application` (navigation) | Try network first, fall back to cache. Ensures fresh app shell while providing offline resilience. |
-| **Cache-First** | `CACHE_ASSET` | `/Static/Application/*` (CSS, JS, images) | Serve from cache if available, fetch and cache if missing. Produces JS shims for CSS imports on the fly. |
-| **Pass-Through** | - | Cross-origin requests | Network-only, no caching. Third-party resources are not intercepted. |
+| Strategy          | Cache Name    | URL Pattern                               | Behavior                                                                                                 |
+| ----------------- | ------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Network-First** | `CACHE_CORE`  | `/Application` (navigation)               | Try network first, fall back to cache. Ensures fresh app shell while providing offline resilience.       |
+| **Cache-First**   | `CACHE_ASSET` | `/Static/Application/*` (CSS, JS, images) | Serve from cache if available, fetch and cache if missing. Produces JS shims for CSS imports on the fly. |
+| **Pass-Through**  | -             | Cross-origin requests                     | Network-only, no caching. Third-party resources are not intercepted.                                     |
 
 Cache names include the build increment for clean cut-over: `Core-{INCREMENT}`
 and `Asset-{INCREMENT}`.
@@ -266,13 +266,13 @@ graph LR
 
 ## Core Architecture Principles 🏗️
 
-| Principle | Description | Key Components |
-| -------- | -------- | -------- |
-| **Policy-Based Routing** | All fetch events are routed through `Policy.ts`, which matches URL patterns to caching strategies. Each route gets a specific cache name and strategy (`network-first`, `cache-first`, `stale-while-revalidate`). | `Source/Worker.ts`, `Source/Worker/Policy.ts` |
-| **Build-Time Configuration** | `__DEV__` and `__INCREMENT__` are injected at build time by `ESBuild`'s `define`, eliminating runtime config parsing for those flags. `BASE_REMOTE` is resolved at runtime from a `BASE_REMOTE` query parameter or `self.location.origin`. | `Source/Configuration/ESBuild/Worker.ts`, `Source/Configuration/ESBuild/Target.ts` |
-| **CSS Import Interception** | Transform `JavaScript` CSS imports into browser-native `<link>` tag loading through a two-pass interception pipeline (shim response, then `?Skip=Intercept`, then real CSS). | `Source/Worker.ts` (fetch handler), `Source/Worker/CSS/Load.ts` (client-side loader) |
-| **Safe Registration** | `Service Worker` registration validates `Trusted Types` policy before calling `navigator.serviceWorker.register`, handles scope navigation, and detects SW updates through periodic checks. | `Source/Worker/Register.ts`, `Source/Worker/Policy.ts` |
-| **Observability** | Service-worker-level telemetry bridges (`PostHog` events + `OTLP` spans) that operate within the constrained SW environment - no SDKs, no CDN scripts, just raw `fetch`. | `Source/Telemetry/Bridge.ts` |
+| Principle                    | Description                                                                                                                                                                                                                                | Key Components                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| **Policy-Based Routing**     | All fetch events are routed through `Policy.ts`, which matches URL patterns to caching strategies. Each route gets a specific cache name and strategy (`network-first`, `cache-first`, `stale-while-revalidate`).                          | `Source/Worker.ts`, `Source/Worker/Policy.ts`                                        |
+| **Build-Time Configuration** | `__DEV__` and `__INCREMENT__` are injected at build time by `ESBuild`'s `define`, eliminating runtime config parsing for those flags. `BASE_REMOTE` is resolved at runtime from a `BASE_REMOTE` query parameter or `self.location.origin`. | `Source/Configuration/ESBuild/Worker.ts`, `Source/Configuration/ESBuild/Target.ts`   |
+| **CSS Import Interception**  | Transform `JavaScript` CSS imports into browser-native `<link>` tag loading through a two-pass interception pipeline (shim response, then `?Skip=Intercept`, then real CSS).                                                               | `Source/Worker.ts` (fetch handler), `Source/Worker/CSS/Load.ts` (client-side loader) |
+| **Safe Registration**        | `Service Worker` registration validates `Trusted Types` policy before calling `navigator.serviceWorker.register`, handles scope navigation, and detects SW updates through periodic checks.                                                | `Source/Worker/Register.ts`, `Source/Worker/Policy.ts`                               |
+| **Observability**            | Service-worker-level telemetry bridges (`PostHog` events + `OTLP` spans) that operate within the constrained SW environment - no SDKs, no CDN scripts, just raw `fetch`.                                                                   | `Source/Telemetry/Bridge.ts`                                                         |
 
 ```mermaid
 graph LR
@@ -330,30 +330,30 @@ graph LR
 
 **Connection paths:**
 
-| Path | Protocol | Use Case |
-| -------- | -------- | -------- |
-| `Sky` to `Worker` (registration) | `Service Worker API` (`navigator.serviceWorker.register`) | Bootstrap and update lifecycle |
-| `Sky` to `Worker` (fetch interceptions) | `self.addEventListener('fetch')` | Routing all page requests through caching strategies |
-| `Worker` to `Cache Storage` | `Cache API` (`caches.open`, `cache.put`, `cache.match`) | Storing and retrieving cached assets |
-| `Worker` to `PostHog` | `fetch` to `/capture/` | Telemetry events from SW context |
-| `Worker` to `OTLP Collector` | `fetch` to `/v1/traces` | Distributed tracing spans from SW context |
-| Main App to CSS Loader | `window._LOAD_CSS_WORKER(url)` | Triggering `<link>` tag injection for dynamic CSS imports |
+| Path                                    | Protocol                                                  | Use Case                                                  |
+| --------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------- |
+| `Sky` to `Worker` (registration)        | `Service Worker API` (`navigator.serviceWorker.register`) | Bootstrap and update lifecycle                            |
+| `Sky` to `Worker` (fetch interceptions) | `self.addEventListener('fetch')`                          | Routing all page requests through caching strategies      |
+| `Worker` to `Cache Storage`             | `Cache API` (`caches.open`, `cache.put`, `cache.match`)   | Storing and retrieving cached assets                      |
+| `Worker` to `PostHog`                   | `fetch` to `/capture/`                                    | Telemetry events from SW context                          |
+| `Worker` to `OTLP Collector`            | `fetch` to `/v1/traces`                                   | Distributed tracing spans from SW context                 |
+| Main App to CSS Loader                  | `window._LOAD_CSS_WORKER(url)`                            | Triggering `<link>` tag injection for dynamic CSS imports |
 
 ---
 
 ## Key Components 🧩
 
-| Component | Path | Description |
-| -------- | -------- | -------- |
-| Worker Entry | `Source/Worker.ts` | Service worker entry: caching strategies, fetch interception, CSS import handling |
-| Policy | `Source/Worker/Policy.ts` | `Trusted Types` policy (`WorkerApplication`) for secure script URL creation |
-| Register | `Source/Worker/Register.ts` | Service worker registration, update detection, scope navigation, activation |
-| CSS Loader | `Source/Worker/CSS/Load.ts` | Client-side CSS loader function (`window._LOAD_CSS_WORKER`) for `<link>` injection |
-| ESBuild Config | `Source/Configuration/ESBuild/Worker.ts` | Build-time `ESBuild` configuration: define constants, format, minification |
-| ESBuild Target | `Source/Configuration/ESBuild/Target.ts` | Target definitions and output path configuration |
-| Telemetry Bridge | `Source/Telemetry/Bridge.ts` | `PostHog` + `OTLP` dual-pipe telemetry from service worker context |
-| Build Script | `Source/prepublishOnly.sh` | Build orchestration: `ESBuild` compile + artifact placement |
-| Dev Script | `Source/Run.sh` | Development watch mode with `ESBuild` |
+| Component        | Path                                     | Description                                                                        |
+| ---------------- | ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| Worker Entry     | `Source/Worker.ts`                       | Service worker entry: caching strategies, fetch interception, CSS import handling  |
+| Policy           | `Source/Worker/Policy.ts`                | `Trusted Types` policy (`WorkerApplication`) for secure script URL creation        |
+| Register         | `Source/Worker/Register.ts`              | Service worker registration, update detection, scope navigation, activation        |
+| CSS Loader       | `Source/Worker/CSS/Load.ts`              | Client-side CSS loader function (`window._LOAD_CSS_WORKER`) for `<link>` injection |
+| ESBuild Config   | `Source/Configuration/ESBuild/Worker.ts` | Build-time `ESBuild` configuration: define constants, format, minification         |
+| ESBuild Target   | `Source/Configuration/ESBuild/Target.ts` | Target definitions and output path configuration                                   |
+| Telemetry Bridge | `Source/Telemetry/Bridge.ts`             | `PostHog` + `OTLP` dual-pipe telemetry from service worker context                 |
+| Build Script     | `Source/prepublishOnly.sh`               | Build orchestration: `ESBuild` compile + artifact placement                        |
+| Dev Script       | `Source/Run.sh`                          | Development watch mode with `ESBuild`                                              |
 
 ---
 
@@ -411,11 +411,11 @@ imports. It operates as an independent service worker script that runs in a
 separate thread from the main application, providing offline resilience without
 blocking the UI.
 
-| Element | Relationship | Protocol |
-| -------- | -------- | -------- |
-| `Sky` | Registers the service worker, defines `window._LOAD_CSS_WORKER` | `navigator.serviceWorker.register`, `window._WORKER` |
-| `Wind` | Indirect dependency via page context (workbench JS served through Sky) | Same-origin fetch, CSP headers |
-| End Users | Consumed by (caching/offline experience, dynamic CSS loading) | `Service Worker API`, `Cache Storage` |
+| Element   | Relationship                                                           | Protocol                                             |
+| --------- | ---------------------------------------------------------------------- | ---------------------------------------------------- |
+| `Sky`     | Registers the service worker, defines `window._LOAD_CSS_WORKER`        | `navigator.serviceWorker.register`, `window._WORKER` |
+| `Wind`    | Indirect dependency via page context (workbench JS served through Sky) | Same-origin fetch, CSP headers                       |
+| End Users | Consumed by (caching/offline experience, dynamic CSS loading)          | `Service Worker API`, `Cache Storage`                |
 
 `Worker`'s caching strategies are scoped to `/Application` and
 `/Static/Application/*`, ensuring that only Land's own assets pass through the
@@ -447,10 +447,10 @@ npm run Run
 
 ### Available Scripts 💻
 
-| Script | Description |
-| -------- | -------- |
+| Script                   | Description                                              |
+| ------------------------ | -------------------------------------------------------- |
 | `npm run prepublishOnly` | Production build: `ESBuild` compile + artifact placement |
-| `npm run Run` | Development watch mode with `ESBuild` |
+| `npm run Run`            | Development watch mode with `ESBuild`                    |
 
 ### Build Constants ⚙️
 
@@ -459,11 +459,11 @@ npm run Run
 either. `BASE_REMOTE` is resolved at runtime in `Source/Worker.ts`, not
 build-injected:
 
-| Constant | Source | Description |
-| -------- | -------- | -------- |
-| `__DEV__` | `ESBuild` `define`; `true` unless `Worker.ts`'s `On` (dev/`TAURI_ENV_DEBUG`) is `false` | Toggle verbose logging |
-| `__INCREMENT__` | `ESBuild` `define`; a `ulid()` prefixed with `DEVELOPMENT-`/`PRODUCTION-` | Cache key suffix for cache cut-over |
-| `BASE_REMOTE` | Runtime: `BASE_REMOTE` query param or `self.location.origin` | Remote base URL used for logging and message-origin checks |
+| Constant        | Source                                                                                  | Description                                                |
+| --------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `__DEV__`       | `ESBuild` `define`; `true` unless `Worker.ts`'s `On` (dev/`TAURI_ENV_DEBUG`) is `false` | Toggle verbose logging                                     |
+| `__INCREMENT__` | `ESBuild` `define`; a `ulid()` prefixed with `DEVELOPMENT-`/`PRODUCTION-`               | Cache key suffix for cache cut-over                        |
+| `BASE_REMOTE`   | Runtime: `BASE_REMOTE` query param or `self.location.origin`                            | Remote base URL used for logging and message-origin checks |
 
 ---
 
@@ -471,13 +471,13 @@ build-injected:
 
 `Worker` enforces security at multiple layers:
 
-| Layer | Mechanism |
-| -------- | -------- |
+| Layer                         | Mechanism                                                                                                                                                                     |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Trusted Types Enforcement** | `WorkerApplication` policy validates service worker script URLs against a regex allowlist before `navigator.serviceWorker.register`, preventing DOM XSS via injected SW paths |
-| **Auth Token Encryption** | Authentication tokens stored in cache are encrypted at rest - no page-level script can read them |
-| **CSP Compatibility** | Full `Content-Security-Policy` compliance with `Trusted Types` integration; script sources are validated at registration time |
-| **Scope Isolation** | Caching strategies are scoped to `/Application` and `/Static/Application/*`; cross-origin requests pass through untouched |
-| **Build-Time Sealing** | Environment variables and API keys are injected at build time via `ESBuild` define constants; no runtime config parsing or dynamic script loading |
+| **Auth Token Encryption**     | Authentication tokens stored in cache are encrypted at rest - no page-level script can read them                                                                              |
+| **CSP Compatibility**         | Full `Content-Security-Policy` compliance with `Trusted Types` integration; script sources are validated at registration time                                                 |
+| **Scope Isolation**           | Caching strategies are scoped to `/Application` and `/Static/Application/*`; cross-origin requests pass through untouched                                                     |
+| **Build-Time Sealing**        | Environment variables and API keys are injected at build time via `ESBuild` define constants; no runtime config parsing or dynamic script loading                             |
 
 ```mermaid
 graph LR
@@ -497,11 +497,11 @@ graph LR
 
 `Worker` is designed to be compatible with:
 
-| Target | Integration |
-| -------- | -------- |
-| `Sky` | Registers the service worker via `navigator.serviceWorker.register`; defines `window._LOAD_CSS_WORKER` and `window._WORKER` globals |
-| `Wind` | Indirect dependency - workbench JS served through Sky passes through Worker's caching strategies; CSP headers propagate to SW context |
-| `Cocoon` | Extension-host page loads run inside the same WebView; Worker caches both app shell and extension assets under `/Application` scope |
+| Target          | Integration                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Sky`           | Registers the service worker via `navigator.serviceWorker.register`; defines `window._LOAD_CSS_WORKER` and `window._WORKER` globals        |
+| `Wind`          | Indirect dependency - workbench JS served through Sky passes through Worker's caching strategies; CSP headers propagate to SW context      |
+| `Cocoon`        | Extension-host page loads run inside the same WebView; Worker caches both app shell and extension assets under `/Application` scope        |
 | `Tauri WebView` | Runs as a standard service worker in the `Tauri` WebView context; uses `Cache Storage` API and `fetch` API exclusively (no `Node.js` APIs) |
 
 ---
@@ -526,8 +526,8 @@ graph LR
 This project is released into the public domain under the **Creative Commons CC0
 Universal** license. You are free to use, modify, distribute, and build upon
 this work for any purpose, without any restrictions. For the full legal text,
-see the [`LICENSE`](https://github.com/CodeEditorLand/Worker/tree/Current/LICENSE)
-file.
+see the
+[`LICENSE`](https://github.com/CodeEditorLand/Worker/tree/Current/LICENSE) file.
 
 ---
 
@@ -608,14 +608,14 @@ This project is funded through
 
 - [Architecture Overview](https://Editor.Land/Doc/architecture) - `Land` system
   architecture
-- [`Land` Documentation](https://github.com/CodeEditorLand/Land/tree/Current/Documentation/GitHub/README.md) - Complete
-  documentation index
+- [`Land` Documentation](https://github.com/CodeEditorLand/Land/tree/Current/Documentation/GitHub/README.md) -
+  Complete documentation index
 - [`Sky`](https://github.com/CodeEditorLand/Sky) - UI component layer that
   registers `Worker`
-- [`Wind`](https://github.com/CodeEditorLand/Wind) - Service layer
-  (correlated frontend element)
-- [`Cocoon`](https://github.com/CodeEditorLand/Cocoon) -
-  `Node.js`/`Effect-TS` extension host (correlated frontend element)
+- [`Wind`](https://github.com/CodeEditorLand/Wind) - Service layer (correlated
+  frontend element)
+- [`Cocoon`](https://github.com/CodeEditorLand/Cocoon) - `Node.js`/`Effect-TS`
+  extension host (correlated frontend element)
 - [`CHANGELOG.md`](https://github.com/CodeEditorLand/Worker/tree/Current/CHANGELOG.md)
     - Release history for `Worker`
 

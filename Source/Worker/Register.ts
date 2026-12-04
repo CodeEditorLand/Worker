@@ -3,7 +3,6 @@ import type { TrustedTypePolicyFactory } from "trusted-types";
 import type { WorkerApplication } from "../Worker/Policy.js";
 
 declare global {
-
 	interface Window {
 		_WORKER: string;
 
@@ -29,26 +28,20 @@ const Reload = "WorkerReload";
 
 const Log = __DEV__
 	? (..._Message: any[]) => {
-
 			console.log(`[Register ${INCREMENT}]`, ..._Message);
 		}
-
 	: () => {};
 
 const ErrorLog = __DEV__
 	? (..._Message: any[]) => {
-
 			console.error(`[Register ${INCREMENT}]`, ..._Message);
 		}
-
 	: () => {};
 
 const WarnLog = __DEV__
 	? (..._Message: any[]) => {
-
 			console.warn(`[Register ${INCREMENT}]`, ..._Message);
 		}
-
 	: () => {};
 
 void ((): void => {
@@ -68,7 +61,8 @@ void ((): void => {
 		): Promise<void> => {
 			// Defensive: a missing registration cannot be checked.
 			if (!Registration) {
-				__DEV__ && WarnLog("Update check skipped: no registration supplied.");
+				__DEV__ &&
+					WarnLog("Update check skipped: no registration supplied.");
 
 				return;
 			}
@@ -76,7 +70,9 @@ void ((): void => {
 			// Defensive: browsers without update() cannot force a re-fetch.
 			if (typeof Registration.update !== "function") {
 				__DEV__ &&
-					WarnLog("Update check skipped: update() is not supported here.");
+					WarnLog(
+						"Update check skipped: update() is not supported here.",
+					);
 
 				return;
 			}
@@ -108,7 +104,9 @@ void ((): void => {
 				await Registration.update();
 
 				__DEV__ &&
-					Log("Service Worker update check finished (no update event yet).");
+					Log(
+						"Service Worker update check finished (no update event yet).",
+					);
 			} catch (_Error) {
 				__DEV__ &&
 					WarnLog("Service Worker update check failed:", _Error);
@@ -195,17 +193,11 @@ void ((): void => {
 				__DEV__ && Log("Registered Scope:", Registration.scope);
 
 				if (Registration.installing)
-
 					__DEV__ && Log("Service Worker installing.");
-
 				else if (Registration.waiting)
-
 					__DEV__ && Log("Service Worker waiting.");
-
 				else if (Registration.active)
-
 					__DEV__ && Log("Service Worker active.");
-
 				else
 					__DEV__ &&
 						Log("Service Worker state unknown after registration.");
@@ -236,7 +228,11 @@ void ((): void => {
 					// call at this site can never become an unhandled rejection.
 					CheckForUpdate(UpdateRegistration).catch((_Error) => {
 						__DEV__ &&
-							WarnLog("Unexpected error during update check:", _Error);
+							WarnLog(
+								"Unexpected error during update check:",
+
+								_Error,
+							);
 					});
 				} else {
 					__DEV__ &&
