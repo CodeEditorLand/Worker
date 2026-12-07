@@ -1,0 +1,4 @@
+[submodule "Documentation/Rust"]
+	path = Documentation/Rust
+	url = ssh://git@github.com/DocumentationCodeEditorLand/RustDocumentationWorkerLand.git
+	ignore = all
