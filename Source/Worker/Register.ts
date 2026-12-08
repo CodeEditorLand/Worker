@@ -248,20 +248,35 @@ void ((): void => {
 				}
 
 				if (!InitiallyControlled && !Controlled) {
-					sessionStorage.setItem(Reload, "true");
-
-					if (!window.location.pathname.startsWith(Scope)) {
-						__DEV__ && Log(`Navigating into SW scope: ${Scope}`);
-
-						window.location.replace(Scope);
-					} else {
+					// Reload at most ONCE. With `Scope` at "/" the page is
+					// always "in scope", so an unconditional reload is an
+					// infinite loop whenever the worker fails to take
+					// control: the page reloads, re-requests every asset,
+					// still is not controlled, and reloads again. That
+					// presents as 100% CPU with a flat heap and an endless
+					// stream of asset requests, and the workbench never
+					// mounts. One attempt, then continue without it.
+					if (sessionStorage.getItem(Reload) === "true") {
 						__DEV__ &&
-							Log("Already in scope. Reloading for SW control.");
+							ErrorLog(
+								"Service Worker did not take control after one reload; continuing without it.",
+							);
+					} else {
+						sessionStorage.setItem(Reload, "true");
 
-						window.location.reload();
+						if (!window.location.pathname.startsWith(Scope)) {
+							__DEV__ && Log(`Navigating into SW scope: ${Scope}`);
+
+							window.location.replace(Scope);
+						} else {
+							__DEV__ &&
+								Log("Already in scope. Reloading for SW control.");
+
+							window.location.reload();
+						}
+
+						return;
 					}
-
-					return;
 				}
 
 				if (sessionStorage.getItem(Reload)) {
