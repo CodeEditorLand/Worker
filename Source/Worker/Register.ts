@@ -265,12 +265,15 @@ void ((): void => {
 						sessionStorage.setItem(Reload, "true");
 
 						if (!window.location.pathname.startsWith(Scope)) {
-							__DEV__ && Log(`Navigating into SW scope: ${Scope}`);
+							__DEV__ &&
+								Log(`Navigating into SW scope: ${Scope}`);
 
 							window.location.replace(Scope);
 						} else {
 							__DEV__ &&
-								Log("Already in scope. Reloading for SW control.");
+								Log(
+									"Already in scope. Reloading for SW control.",
+								);
 
 							window.location.reload();
 						}
