@@ -22,7 +22,13 @@ const INCREMENT = __INCREMENT__ ?? "Initial";
 
 const Path = typeof window._WORKER === "string" ? window._WORKER : "/Worker.js";
 
-const Scope = "/Application";
+// The scope must cover the page that registers the worker. The entry document
+// is served at `/`, so a worker scoped to `/Application` never took control:
+// `navigator.serviceWorker.controller` was null, nothing intercepted the
+// workbench's requests, and the UI stayed blank. `/` also keeps the worker's
+// existing behaviour of fetching navigations from BASE_REMOTE, which serves
+// `index.html` at the root.
+const Scope = "/";
 
 const Reload = "WorkerReload";
 
