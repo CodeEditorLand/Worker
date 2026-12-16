@@ -1,7 +1,6 @@
 {
 	"$schema": "https://json.schemastore.org/tsconfig",
 	"compilerOptions": {
-		"baseUrl": "./",
 		"declarationMap": true,
 		"emitDeclarationOnly": true,
 		"lib": ["DOM", "ESNext", "WebWorker"],
