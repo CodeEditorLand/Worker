@@ -21,7 +21,8 @@
 	"scripts": {
 		"Run": "bash Source/Run.sh",
 		"prepublishOnly": "bash Source/prepublishOnly.sh",
-		"test": "vitest --run"
+		"test": "vitest --run",
+		"type-check": "tsc --noEmit -p tsconfig.json"
 	},
 	"dependencies": {
 		"deepmerge-ts": "8.0.2"
