@@ -20,8 +20,8 @@
 	"private": false,
 	"scripts": {
 		"Run": "bash Source/Run.sh",
-		"test": "vitest --run",
-		"prepublishOnly": "bash Source/prepublishOnly.sh"
+		"prepublishOnly": "bash Source/prepublishOnly.sh",
+		"test": "vitest --run"
 	},
 	"dependencies": {
 		"deepmerge-ts": "8.0.2"
