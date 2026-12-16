@@ -24,19 +24,19 @@ declare const __INCREMENT__: string;
 const INCREMENT = __INCREMENT__ ?? "Initial";
 
 const Log = __DEV__
-	? (..._Message: any[]) => {
+	? (..._Message: unknown[]) => {
 			console.log(`[Policy ${INCREMENT}]`, ..._Message);
 		}
 	: () => {};
 
 const ErrorLog = __DEV__
-	? (..._Message: any[]) => {
+	? (..._Message: unknown[]) => {
 			console.error(`[Policy ${INCREMENT}]`, ..._Message);
 		}
 	: () => {};
 
 const WarnLog = __DEV__
-	? (..._Message: any[]) => {
+	? (..._Message: unknown[]) => {
 			console.warn(`[Policy ${INCREMENT}]`, ..._Message);
 		}
 	: () => {};

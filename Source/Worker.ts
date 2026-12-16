@@ -32,7 +32,7 @@ const BASE_REMOTE =
 	self.location.origin;
 
 const Log = __DEV__
-	? (..._Message: any[]) => {
+	? (..._Message: unknown[]) => {
 			console.log(
 				`[Worker ${INCREMENT}]`,
 
@@ -44,7 +44,7 @@ const Log = __DEV__
 	: () => {};
 
 const ErrorLog = __DEV__
-	? (..._Message: any[]) => {
+	? (..._Message: unknown[]) => {
 			console.error(
 				`[Worker ${INCREMENT}]`,
 
@@ -56,7 +56,7 @@ const ErrorLog = __DEV__
 	: () => {};
 
 const WarnLog = __DEV__
-	? (..._Message: any[]) => {
+	? (..._Message: unknown[]) => {
 			console.warn(
 				`[Worker ${INCREMENT}]`,
 

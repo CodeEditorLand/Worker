@@ -33,19 +33,19 @@ const Scope = "/";
 const Reload = "WorkerReload";
 
 const Log = __DEV__
-	? (..._Message: any[]) => {
+	? (..._Message: unknown[]) => {
 			console.log(`[Register ${INCREMENT}]`, ..._Message);
 		}
 	: () => {};
 
 const ErrorLog = __DEV__
-	? (..._Message: any[]) => {
+	? (..._Message: unknown[]) => {
 			console.error(`[Register ${INCREMENT}]`, ..._Message);
 		}
 	: () => {};
 
 const WarnLog = __DEV__
-	? (..._Message: any[]) => {
+	? (..._Message: unknown[]) => {
 			console.warn(`[Register ${INCREMENT}]`, ..._Message);
 		}
 	: () => {};
