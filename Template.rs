@@ -9,7 +9,7 @@
 //! ## Why it exists
 //!
 //! The Element owns the shape of its own entry. `Maintain Template` collects
-//! this file through `MaintainMacro::Template!`, feeds it the model and writes
+//! this file through `Grammar::Template!`, feeds it the model and writes
 //! the index; the Element never edits the index by hand.
 //!
 //! ## What it refuses
