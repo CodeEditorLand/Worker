@@ -76,9 +76,8 @@ export const CaptureEvent = (
 
 	const Body = JSON.stringify({
 		api_key: Authorize,
-		event: Name,
-		timestamp: new Date().toISOString(),
 		distinct_id: ResolveDistinctIdentifier(),
+		event: Name,
 		properties: {
 			$app: "fiddee",
 			$app_version: "0.0.1",
@@ -89,13 +88,14 @@ export const CaptureEvent = (
 			$trace_id: TraceIdentifier(),
 			...Properties,
 		},
+		timestamp: new Date().toISOString(),
 	});
 
 	void fetch(`${Beam}/capture/`, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
 		body: Body,
+		headers: { "Content-Type": "application/json" },
 		keepalive: true,
+		method: "POST",
 	}).catch(() => {});
 };
 
@@ -141,17 +141,17 @@ export const CaptureSpan = (
 						scope: { name: "land.worker", version: "1.0.0" },
 						spans: [
 							{
-								traceId: TraceIdentifierResolved,
-								spanId: SpanIdentifier,
-								name: Name,
-								kind: 1,
-								startTimeUnixNano: StartNano,
-								endTimeUnixNano: EndNano,
 								attributes: Attributes.map(([Key, Value]) => ({
 									key: Key,
 									value: { stringValue: Value },
 								})),
+								endTimeUnixNano: EndNano,
+								kind: 1,
+								name: Name,
+								spanId: SpanIdentifier,
+								startTimeUnixNano: StartNano,
 								status: { code: StatusCode },
+								traceId: TraceIdentifierResolved,
 							},
 						],
 					},
@@ -161,10 +161,10 @@ export const CaptureSpan = (
 	});
 
 	void fetch(`${Pipe.replace(/\/$/, "")}/v1/traces`, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
 		body: Body,
+		headers: { "Content-Type": "application/json" },
 		keepalive: true,
+		method: "POST",
 	}).catch(() => {});
 };
 
@@ -178,4 +178,4 @@ export const Initialize = (): void => {
 	});
 };
 
-export default { CaptureEvent, CaptureSpan, TraceIdentifier, Initialize };
+export default { CaptureEvent, CaptureSpan, Initialize, TraceIdentifier };

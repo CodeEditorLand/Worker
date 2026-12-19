@@ -214,15 +214,15 @@ self.addEventListener("fetch", (Event) => {
 
 	__DEV__ &&
 		Log(`Fetch event for: ${Path}`, {
-			Method: Request.method,
-
 			Destination: Request.destination,
 
-			URL: Request.url,
+			Method: Request.method,
 
 			Origin: _URL.origin,
 
 			Scope: self.registration.scope,
+
+			URL: Request.url,
 		});
 
 	if (
@@ -323,11 +323,11 @@ self.addEventListener("fetch", (Event) => {
 					"Network error: You appear to be offline and the page is not cached.",
 
 					{
+						headers: { "Content-Type": "text/plain" },
+
 						status: 503,
 
 						statusText: "Service Unavailable",
-
-						headers: { "Content-Type": "text/plain" },
 					},
 				);
 			})(),
@@ -441,12 +441,12 @@ self.addEventListener("fetch", (Event) => {
 						`window._LOAD_CSS_WORKER('${Path}'); export default {};`,
 
 						{
-							status: 200,
-
 							headers: {
 								"Content-Type":
 									"application/javascript; charset=utf-8",
 							},
+
+							status: 200,
 						},
 					);
 
@@ -466,11 +466,11 @@ self.addEventListener("fetch", (Event) => {
 						`// Error intercepting CSS as JS ${Path}`,
 
 						{
-							status: 500,
-
 							headers: {
 								"Content-Type": "application/javascript",
 							},
+
+							status: 500,
 						},
 					);
 				}),
