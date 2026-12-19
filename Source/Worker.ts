@@ -1,36 +1,71 @@
+/**
+ * # Worker/Source/Worker.ts: service worker that caches the workbench shell and its assets
+ *
+ * @module Worker
+ *
+ * ## Contract
+ *
+ * - `install`: opens `Core-${INCREMENT}`, adds `CORE_PRECACHE` (empty) and calls `skipWaiting()`.
+ * - `activate`: deletes every cache not named in `CACHE` (`Core-*`, `Asset-*`), claims clients, and posts `{ Version: "New" }` to each window client only when `CurrentClientVersion !== INCREMENT`.
+ * - `fetch`: ignores the worker script itself and non-GET requests; navigations are network-first with a `Core-*` cache fallback and a `503` text response when both fail; `Skip=Intercept` requests are cache-first in `Asset-*`; `/Static/Application/*.css` is answered with a cached empty JS module that calls `window._LOAD_CSS_WORKER`; other `/Static/Application/*` requests are cache-first.
+ * - `message`: ignores any message whose origin is neither `self.location.origin` nor `BASE_REMOTE`.
+ * - `MUST NOT` throw from a fetch handler: cache failures warn and fall back to the network response or a `5xx` response.
+ * - `__DEV__` gates every `Log`/`WarnLog`/`ErrorLog` call and the telemetry bridge; when false they are no-ops and the bridge is never imported.
+ *
+ * ## Limits
+ *
+ * - Does not precache any core asset: `CORE_PRECACHE` is empty because the pre-bundle `/Worker/*.js` paths no longer exist on disk under Vite/Astro.
+ * - Navigation cache writes run inside `Event.waitUntil` and are not awaited before the response is returned.
+ * - `CurrentClientVersion` lives in the worker instance, so the first activation after a worker start always notifies clients.
+ * - Stores nothing outside Cache Storage; no IndexedDB or other persistence.
+ */
+
+/** Service worker global; typed for `clients`, `skipWaiting` and `registration`. */
 declare var self: ServiceWorkerGlobalScope;
 
+/** Build-time define; true in development builds. */
 declare const __DEV__: boolean;
 
+/** Build-time define naming the current worker build. */
 declare const __INCREMENT__: string;
 
+/** Build increment used in cache names and log prefixes. */
 const INCREMENT = __INCREMENT__ ?? "Initial";
 
-// Store the current version that clients are using
+/** Increment of the last version that notified clients; compared on activation to prevent a refresh loop. */
 let CurrentClientVersion: string | null = null;
 
+/** Name of the cache holding navigations and the workbench shell for this increment. */
 const CACHE_CORE = `Core-${INCREMENT}`;
 
+/** Name of the cache holding on-demand assets for this increment. */
 const CACHE_ASSET = `Asset-${INCREMENT}`;
 
+/** Every cache this worker owns; activation deletes any other cache. */
 const CACHE = [CACHE_CORE, CACHE_ASSET];
 
-// `/Application` is the SW scope itself - the workbench is reached via
-// SPA fallback, no need to precache an explicit asset for it. The other
-// three entries are pre-bundle paths; under Vite/Astro the `Worker/*.js`
-// scripts are inlined into a single hashed `_astro/WorkerBundleImports.
-// astro_*.js` chunk and the standalone `/Worker/*.js` URLs no longer
-// exist on disk. Keeping them in `cache.addAll(...)` made every install
-// emit `[Worker] Core Precaching failed: TypeError: Failed to fetch`
-// AND polluted Mountain.log with three SPA-fallback DEBUG triplets per
-// boot. Drop the list - the runtime fetch handler caches assets on
-// demand.
+/**
+ * Precache list for the core cache; empty by design.
+ *
+ * `/Application` is the SW scope itself - the workbench is reached via
+ * SPA fallback, no need to precache an explicit asset for it. The other
+ * three entries are pre-bundle paths; under Vite/Astro the `Worker/*.js`
+ * scripts are inlined into a single hashed `_astro/WorkerBundleImports.
+ * astro_*.js` chunk and the standalone `/Worker/*.js` URLs no longer
+ * exist on disk. Keeping them in `cache.addAll(...)` made every install
+ * emit `[Worker] Core Precaching failed: TypeError: Failed to fetch`
+ * AND polluted Mountain.log with three SPA-fallback DEBUG triplets per
+ * boot. Drop the list - the runtime fetch handler caches assets on
+ * demand.
+ */
 const CORE_PRECACHE: ReadonlyArray<string> = [];
 
+/** Origin navigations are fetched from: the `BASE_REMOTE` query parameter of the worker URL, else the worker origin. */
 const BASE_REMOTE =
 	new URLSearchParams(self.location.search).get("BASE_REMOTE") ||
 	self.location.origin;
 
+/** Development-only `console.log` wrapper; a no-op when `__DEV__` is false. */
 const Log = __DEV__
 	? (..._Message: unknown[]) => {
 			console.log(
@@ -43,6 +78,7 @@ const Log = __DEV__
 		}
 	: () => {};
 
+/** Development-only `console.error` wrapper; a no-op when `__DEV__` is false. */
 const ErrorLog = __DEV__
 	? (..._Message: unknown[]) => {
 			console.error(
@@ -55,6 +91,7 @@ const ErrorLog = __DEV__
 		}
 	: () => {};
 
+/** Development-only `console.warn` wrapper; a no-op when `__DEV__` is false. */
 const WarnLog = __DEV__
 	? (..._Message: unknown[]) => {
 			console.warn(
@@ -67,7 +104,7 @@ const WarnLog = __DEV__
 		}
 	: () => {};
 
-// Telemetry bridge - lazy load so prod bundle drops it via __DEV__ tree-shake.
+/** Lazy-loaded telemetry bridge; only imported when `__DEV__` is true so the production bundle drops it. */
 let WorkerTelemetry: typeof import("./Telemetry/Bridge.js") | undefined;
 
 if (__DEV__) {
@@ -582,4 +619,5 @@ self.addEventListener("message", (Event) => {
 	__DEV__ && Log(`Received message from client:`, Event.data);
 });
 
+/** No module exports; the event handlers are registered on `self` as a side effect. */
 export default {};

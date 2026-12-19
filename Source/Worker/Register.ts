@@ -1,14 +1,40 @@
+/**
+ * # Worker/Source/Worker/Register.ts: registers the service worker at scope `/` and handles the one-time reload
+ *
+ * @module Worker/Register
+ *
+ * ## Contract
+ *
+ * - Registers the script at `window._WORKER` (default `/Worker.js`) with `scope: "/"` and `type: "module"`, immediately when the DOM is ready or on `DOMContentLoaded` while it is loading.
+ * - Uses `window._POLICY_WORKER.WorkerApplication.createScriptURL(Path)` when `window.trustedTypes` exists; throws when the policy is missing, which the outer `catch` logs and swallows.
+ * - `MUST` set `sessionStorage.WorkerRegistered = "true"` only after `navigator.serviceWorker.ready` resolves.
+ * - `CheckForUpdate` runs at most once per page load (`UpdateCheckInFlight`), attaches its `updatefound` listener before calling `Registration.update()`.
+ * - `MUST NOT` reload more than once: when the page is neither initially nor newly controlled it sets `sessionStorage.WorkerReload`, then navigates to `/` or reloads; a second pass logs and continues without the worker.
+ * - Refuses to run when `navigator.serviceWorker` is absent (warn and return).
+ *
+ * ## Limits
+ *
+ * - Does not retry registration after a failure.
+ * - Does not act on `updatefound`; the listener only logs and removes itself.
+ * - Assumes `Policy.ts` has already created the `WorkerApplication` policy; it never creates one.
+ * - Leaves `sessionStorage.WorkerRegistered` set even when the worker never takes control.
+ */
+
 import type { TrustedTypePolicyFactory } from "trusted-types";
 
 import type { WorkerApplication } from "../Worker/Policy.js";
 
 declare global {
 	interface Window {
+		/** Path of the worker script to register; defaults to `/Worker.js` when absent. */
 		_WORKER: string;
 
+		/** Trusted Types factory when the browser exposes it. */
 		trustedTypes?: TrustedTypePolicyFactory;
 
+		/** Registry of worker policies created on this window. */
 		_POLICY_WORKER?: {
+			/** The `WorkerApplication` policy created by `Policy.ts`, when available. */
 			WorkerApplication?: WorkerApplication;
 		};
 	}
@@ -18,32 +44,40 @@ declare const __DEV__: boolean;
 
 declare const __INCREMENT__: string;
 
+/** Build increment used as the log prefix. */
 const INCREMENT = __INCREMENT__ ?? "Initial";
 
+/** Worker script path: `window._WORKER` when it is a string, otherwise `/Worker.js`. */
 const Path = typeof window._WORKER === "string" ? window._WORKER : "/Worker.js";
 
-// The scope must cover the page that registers the worker. The entry document
-// is served at `/`, so a worker scoped to `/Application` never took control:
-// `navigator.serviceWorker.controller` was null, nothing intercepted the
-// workbench's requests, and the UI stayed blank. `/` also keeps the worker's
-// existing behaviour of fetching navigations from BASE_REMOTE, which serves
-// `index.html` at the root.
+/**
+ * Scope must cover the page that registers the worker. The entry document
+ * is served at `/`, so a worker scoped to `/Application` never took control:
+ * `navigator.serviceWorker.controller` was null, nothing intercepted the
+ * workbench's requests, and the UI stayed blank. `/` also keeps the worker's
+ * existing behaviour of fetching navigations from BASE_REMOTE, which serves
+ * `index.html` at the root.
+ */
 const Scope = "/";
 
+/** `sessionStorage` key marking that the one-time reload has already been attempted. */
 const Reload = "WorkerReload";
 
+/** Development-only `console.log` wrapper; a no-op when `__DEV__` is false. */
 const Log = __DEV__
 	? (..._Message: unknown[]) => {
 			console.log(`[Register ${INCREMENT}]`, ..._Message);
 		}
 	: () => {};
 
+/** Development-only `console.error` wrapper; a no-op when `__DEV__` is false. */
 const ErrorLog = __DEV__
 	? (..._Message: unknown[]) => {
 			console.error(`[Register ${INCREMENT}]`, ..._Message);
 		}
 	: () => {};
 
+/** Development-only `console.warn` wrapper; a no-op when `__DEV__` is false. */
 const WarnLog = __DEV__
 	? (..._Message: unknown[]) => {
 			console.warn(`[Register ${INCREMENT}]`, ..._Message);
@@ -62,6 +96,7 @@ void ((): void => {
 
 		let UpdateCheckInFlight = false;
 
+		/** Runs one guarded `Registration.update()` and logs `updatefound`; never throws. */
 		const CheckForUpdate = async (
 			Registration: ServiceWorkerRegistration,
 		): Promise<void> => {
@@ -121,6 +156,7 @@ void ((): void => {
 			}
 		};
 
+		/** Registers the worker, awaits `ready`, marks the session and reloads once when the page stays uncontrolled. */
 		const Control = async () => {
 			const InitiallyControlled = !!navigator.serviceWorker.controller;
 

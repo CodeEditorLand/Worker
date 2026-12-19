@@ -1,5 +1,24 @@
+/**
+ * # Worker/Source/Worker/CSS/Load.ts: installs `window._LOAD_CSS_WORKER` to load stylesheets through the service worker
+ *
+ * @module Worker/CSS/Load
+ *
+ * ## Contract
+ *
+ * - `window._LOAD_CSS_WORKER(CSS)`: appends `<link rel="stylesheet" type="text/css">` whose href is `CSS` with `Skip=Intercept` added (`?` or `&` depending on an existing query) so the service worker serves it.
+ * - `MUST NOT` add a duplicate link: returns early when a `link[href="<href>"]` already exists.
+ * - Removes the link when it fails to load (`onerror`); a DOM error is logged and swallowed.
+ *
+ * ## Limits
+ *
+ * - Does not report load completion or failure to the caller; there is no callback or returned promise.
+ * - Does not remove stylesheets once loaded.
+ * - Requires a browser window with `document.head` and `document.querySelector`.
+ */
+
 declare global {
 	interface Window {
+		/** Loads the given CSS URL as a stylesheet, routed through the service worker with `Skip=Intercept`. */
 		_LOAD_CSS_WORKER: (CSS: string) => void;
 	}
 }
@@ -8,14 +27,17 @@ declare const __DEV__: boolean;
 
 declare const __INCREMENT__: string;
 
+/** Build increment used as the log prefix. */
 const INCREMENT = __INCREMENT__ ?? "Initial";
 
+/** Development-only `console.log` wrapper; a no-op when `__DEV__` is false. */
 const Log = __DEV__
 	? (..._Message: unknown[]) => {
 			console.log(`[Load CSS ${INCREMENT}]`, ..._Message);
 		}
 	: () => {};
 
+/** Development-only `console.error` wrapper; a no-op when `__DEV__` is false. */
 const ErrorLog = __DEV__
 	? (..._Message: unknown[]) => {
 			console.error(`[Load CSS ${INCREMENT}]`, ..._Message);

@@ -1,3 +1,19 @@
+/**
+ * # Worker/vitest.config.ts: vitest configuration for the Worker suite
+ *
+ * @module Worker/vitest.config
+ *
+ * ## Contract
+ *
+ * - Defines `__DEV__` as `"false"` and `__INCREMENT__` as `"test"` for every test, so the suite runs the production branch.
+ * - Includes only `Test/**/*.test.ts`.
+ *
+ * ## Limits
+ *
+ * - Does not configure coverage, environment or path aliases; defaults apply.
+ * - Tests outside `Test/` are not collected.
+ */
+
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
