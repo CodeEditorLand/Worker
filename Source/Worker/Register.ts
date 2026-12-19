@@ -8,7 +8,7 @@
  * - Registers the script at `window._WORKER` (default `/Worker.js`) with `scope: "/"` and `type: "module"`, immediately when the DOM is ready or on `DOMContentLoaded` while it is loading.
  * - Uses `window._POLICY_WORKER.WorkerApplication.createScriptURL(Path)` when `window.trustedTypes` exists; throws when the policy is missing, which the outer `catch` logs and swallows.
  * - `MUST` set `sessionStorage.WorkerRegistered = "true"` only after `navigator.serviceWorker.ready` resolves.
- * - `CheckForUpdate` runs at most once per page load (`UpdateCheckInFlight`), attaches its `updatefound` listener before calling `Registration.update()`.
+ * - `CheckForUpdate` is invoked once per page load from `Control` and refuses to run concurrently (`UpdateCheckInFlight`); it attaches its `updatefound` listener before calling `Registration.update()`.
  * - `MUST NOT` reload more than once: when the page is neither initially nor newly controlled it sets `sessionStorage.WorkerReload`, then navigates to `/` or reloads; a second pass logs and continues without the worker.
  * - Refuses to run when `navigator.serviceWorker` is absent (warn and return).
  *
@@ -96,7 +96,7 @@ void ((): void => {
 
 		let UpdateCheckInFlight = false;
 
-		/** Runs one guarded `Registration.update()` and logs `updatefound`; never throws. */
+		/** Runs one guarded `Registration.update()`, logs `updatefound` and swallows `update()` failures. */
 		const CheckForUpdate = async (
 			Registration: ServiceWorkerRegistration,
 		): Promise<void> => {
