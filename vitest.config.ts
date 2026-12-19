@@ -6,7 +6,7 @@
  * ## Contract
  *
  * - Defines `__DEV__` as `"false"` and `__INCREMENT__` as `"test"` for every test, so the suite runs the production branch.
- * - Includes only `Test/**/*.test.ts`.
+ * - Includes only `.test.ts` files under `Test/` recursively.
  *
  * ## Limits
  *
