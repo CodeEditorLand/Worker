@@ -1,30 +1,29 @@
 /**
- * # Worker/Source/Telemetry/Bridge.ts: service-worker PostHog and OTLP capture bridge.
+ * # Worker/Source/Telemetry/Bridge.ts: service-worker OTLP capture bridge.
  *
  * @module Worker/Telemetry/Bridge
  *
  * ## Contract
  *
- * - `CaptureEvent(Name, Properties?) -> void`: POSTs one event to `<Beam>/capture/` with `api_key: Authorize`, `distinct_id`, `$trace_id`, and base `$*` properties; `keepalive: true`; failures are swallowed.
+ * - `CaptureEvent(Name, Properties?) -> void`: emits a zero-duration OTLP span named `Name` with `Properties` stringified as attributes.
  * - `CaptureSpan(Name, StartMs, EndMs, Attributes?) -> void`: POSTs one `resourceSpans` payload to `<Pipe>/v1/traces` with millisecond-to-nanosecond timestamps; status `2` when `Name` contains `error`, else `1`.
  * - `Initialize() -> void`: emits `land:worker:session:start` with `scope` set to `self.location.pathname` or `"unknown"`.
  * - `TraceIdentifier() -> string`: caches one 32-hex-character trace ID per worker from `crypto.getRandomValues`.
- * - `MUST NOT` send when `__DEV__` is false, when `Capture`, `Report`, or `Emit` (per pipe) is the string `"false"`, or when `Authorize` is empty (PostHog only) (mechanism: early return).
- * - Configuration MUST come from `import.meta.env` with defaults `Beam=https://eu.i.posthog.com`, `Pipe=http://127.0.0.1:4318`, `Capture`/`Report`/`Emit` true, `Authorize=""`, `Brand=""`.
+ * - `MUST NOT` send when `__DEV__` is false, when `Capture` or `Emit` is the string `"false"`, or when `Pipe` is empty (mechanism: early return).
+ * - Configuration MUST come from `import.meta.env` with defaults `Pipe=http://127.0.0.1:4318`, `Capture`/`Emit` true.
  *
  * ## Limits
  *
  * - Does not retry, batch, or report failures; `fetch` promises are discarded.
- * - `Initialize` does not register an error listener; it only captures the session-start event.
+ * - `Initialize` does not register an error listener; it only captures the session-start span.
  * - Flags are read once at module load and compared only against the literal `"false"`; `0` or `off` count as enabled.
- * - `distinct_id` falls back to the constant `land-dev-worker-shared`; there is no per-install identity.
- * - `CaptureSpan` does not validate `Pipe` or `Authorize`; an empty `Pipe` yields a relative `/v1/traces` fetch.
+ * - `CaptureSpan` does not validate `Pipe`; an empty `Pipe` yields a relative `/v1/traces` fetch.
  */
 
 /** Build-time flag; telemetry sends only when true. */
 declare const __DEV__: boolean;
 
-/** Arbitrary PostHog event properties merged into the base payload. */
+/** Arbitrary event properties merged into span attributes. */
 type Properties = Record<string, unknown>;
 
 /** `import.meta.env` when available, otherwise an empty environment. */
@@ -36,36 +35,17 @@ const ImportEnv =
 /** Read one environment key with a fallback; empty/missing values use the fallback. */
 const ReadEnv = (Key: string, Fallback: string): string =>
 	((ImportEnv as Record<string, string | undefined>)[Key] as
-		string | undefined) ?? Fallback;
+		| string
+		| undefined) ?? Fallback;
 
 /** Master telemetry switch: false only when `Capture` is literally `"false"`. */
 const TelemetryCaptureEnabled = ReadEnv("Capture", "true") !== "false";
 
-/** PostHog event switch: capture enabled and `Report` is not `"false"`. */
-const PostHogEnabled =
-	TelemetryCaptureEnabled && ReadEnv("Report", "true") !== "false";
-
 /** OTLP span switch: capture enabled and `Emit` is not `"false"`. */
 const Emit = TelemetryCaptureEnabled && ReadEnv("Emit", "true") !== "false";
 
-/** PostHog API key; an empty key disables `CaptureEvent`. */
-const Authorize = ReadEnv("Authorize", "");
-
-/** PostHog ingest base URL. */
-const Beam = ReadEnv("Beam", "https://eu.i.posthog.com");
-
 /** OTLP HTTP collector base URL. */
 const Pipe = ReadEnv("Pipe", "http://127.0.0.1:4318");
-
-/** Optional distinct-id override; empty falls back to the shared dev id. */
-const Brand = ReadEnv("Brand", "");
-
-/** Brand when configured, otherwise the shared dev distinct id. */
-const ResolveDistinctIdentifier = (): string => {
-	if (Brand.length > 0) return Brand;
-
-	return "land-dev-worker-shared";
-};
 
 /** Generate `Bytes` random bytes as lowercase hex via `crypto.getRandomValues`. */
 const RandomHex = (Bytes: number): string => {
@@ -86,39 +66,27 @@ export const TraceIdentifier = (): string => {
 	return TraceIdentifierCached;
 };
 
-/** Send one PostHog event when enabled; failures are swallowed. */
+/** Current wall-clock time in milliseconds for a span timestamp. */
+const NowMs = (): number =>
+	typeof performance !== "undefined" && typeof performance.now === "function"
+		? performance.now()
+		: Date.now();
+
+/** Emit one OTLP span for a named event with optional attributes. */
 export const CaptureEvent = (
 	Name: string,
 
 	Properties: Properties = {},
 ): void => {
-	if (!PostHogEnabled || !__DEV__) return;
+	if (!Emit || !__DEV__) return;
 
-	if (!Authorize) return;
+	const Attributes: Array<readonly [string, string]> = Object.entries(
+		Properties,
+	).map(([Key, Value]) => [Key, String(Value)] as const);
 
-	const Body = JSON.stringify({
-		api_key: Authorize,
-		distinct_id: ResolveDistinctIdentifier(),
-		event: Name,
-		properties: {
-			$app: "fiddee",
-			$app_version: "0.0.1",
-			$build_mode: "debug",
-			$component: "worker",
-			$tier: "worker",
-			$lib: "land-worker-telemetry",
-			$trace_id: TraceIdentifier(),
-			...Properties,
-		},
-		timestamp: new Date().toISOString(),
-	});
+	const At = NowMs();
 
-	void fetch(`${Beam}/capture/`, {
-		body: Body,
-		headers: { "Content-Type": "application/json" },
-		keepalive: true,
-		method: "POST",
-	}).catch(() => {});
+	CaptureSpan(Name, At, At, Attributes);
 };
 
 /** Send one OTLP span when enabled; status is `2` for names containing `error`, else `1`. */
@@ -191,7 +159,7 @@ export const CaptureSpan = (
 	}).catch(() => {});
 };
 
-/** Emit the worker session-start event with the current pathname or `unknown`. */
+/** Emit the worker session-start span with the current pathname or `unknown`. */
 export const Initialize = (): void => {
 	CaptureEvent("land:worker:session:start", {
 		scope:
