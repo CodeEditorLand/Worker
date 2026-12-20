@@ -11,9 +11,21 @@ export const Clean = process.env["Clean"] === "true";
  *
  */
 export default {
+	assetNames: "Asset/[name]-[hash]",
+
+	bundle: false,
+
 	color: true,
 
+	drop: On ? [] : ["debugger"],
+
 	format: "esm",
+
+	ignoreAnnotations: !On,
+
+	keepNames: On,
+
+	legalComments: On ? "inline" : "none",
 
 	logLevel: "debug",
 
@@ -21,29 +33,11 @@ export default {
 
 	minify: !On,
 
+	outbase: "Source/Configuration",
+
 	outdir: "Configuration",
 
 	platform: "node",
-
-	target: "esnext",
-
-	tsconfig: "tsconfig.json",
-
-	write: true,
-
-	legalComments: On ? "inline" : "none",
-
-	bundle: false,
-
-	assetNames: "Asset/[name]-[hash]",
-
-	sourcemap: On,
-
-	drop: On ? [] : ["debugger"],
-
-	ignoreAnnotations: !On,
-
-	keepNames: On,
 
 	plugins: [
 		{
@@ -76,7 +70,13 @@ export default {
 		},
 	],
 
-	outbase: "Source/Configuration",
+	sourcemap: On,
+
+	target: "esnext",
+
+	tsconfig: "tsconfig.json",
+
+	write: true,
 } satisfies BuildOptions as BuildOptions;
 
 export const { sep, posix } = await import("node:path");

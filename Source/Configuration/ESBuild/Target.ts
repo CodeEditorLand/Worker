@@ -11,26 +11,26 @@ export default async (Current: BuildOptions): Promise<BuildOptions> =>
 		(await import("./Worker.js")).default,
 
 		{
-			outdir: "Target",
-
-			drop: On ? [] : ["debugger", "console"],
-
 			define: {
 				__DEV__: On ? "true" : "false",
 
 				__INCREMENT__: `"${`${On ? "DEVELOPMENT" : "PRODUCTION"}-${(await import("ulid")).ulid()}`}"`,
 			},
 
-			treeShaking: !On,
+			drop: On ? [] : ["debugger", "console"],
 
 			entryPoints: (
 				await import("@playform/build/Target/Function/Entry.js")
 			).default(Current, ["Source/Configuration/*"]),
 
-			platform: "browser",
+			logOverride: { "suspicious-logical-operator": "silent" },
 
 			outbase: "Source",
 
-			logOverride: { "suspicious-logical-operator": "silent" },
+			outdir: "Target",
+
+			platform: "browser",
+
+			treeShaking: !On,
 		},
 	);
