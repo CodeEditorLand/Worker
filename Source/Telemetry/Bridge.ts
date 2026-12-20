@@ -48,7 +48,6 @@ const Pipe = ReadEnv("Pipe", "http://127.0.0.1:4318");
 
 /** Generate `Bytes` random bytes as lowercase hex via `crypto.getRandomValues`. */
 const RandomHex = (Bytes: number): string => {
-
 	const Buf = new Uint8Array(Bytes);
 
 	crypto.getRandomValues(Buf);
@@ -61,7 +60,6 @@ let TraceIdentifierCached: string | undefined;
 
 /** Return the cached 32-hex-character trace id, generating it once. */
 export const TraceIdentifier = (): string => {
-
 	if (!TraceIdentifierCached) TraceIdentifierCached = RandomHex(16);
 
 	return TraceIdentifierCached;
@@ -71,7 +69,6 @@ export const TraceIdentifier = (): string => {
 const NowMs = (): number =>
 	typeof performance !== "undefined" && typeof performance.now === "function"
 		? performance.now()
-
 		: Date.now();
 
 /** Emit one OTLP span for a named event with optional attributes. */
@@ -80,7 +77,6 @@ export const CaptureEvent = (
 
 	Properties: Properties = {},
 ): void => {
-
 	if (!Emit || !__DEV__ || Pipe === "") return;
 
 	const Attributes: Array<readonly [string, string]> = Object.entries(
@@ -102,7 +98,6 @@ export const CaptureSpan = (
 
 	Attributes: ReadonlyArray<readonly [string, string]> = [],
 ): void => {
-
 	if (!Emit || !__DEV__ || Pipe === "") return;
 
 	const SpanIdentifier = RandomHex(8);
@@ -165,7 +160,6 @@ export const CaptureSpan = (
 
 /** Emit the worker session-start span with the current pathname or `unknown`. */
 export const Initialize = (): void => {
-
 	CaptureEvent("land:worker:session:start", {
 		scope:
 			typeof self !== "undefined" &&

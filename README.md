@@ -353,8 +353,8 @@ graph TB
 
 **Connection paths:**
 
-| Path                       | Protocol / Mechanism                                                    | Use Case                                        |
-| -------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
+| Path                        | Protocol / Mechanism                                                    | Use Case                                        |
+| --------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
 | Page 📄 → `Register`        | `navigator.serviceWorker.register(URL, { scope: "/", type: "module" })` | Install and activate the worker                 |
 | `Register` 🍩 → `Policy`    | `trustedTypes.createPolicy("WorkerApplication")`                        | `createScriptURL` allowlist for the worker path |
 | `Worker` 🍩 → Network       | `fetch(Request)`                                                        | Navigation and cache misses                     |
@@ -367,16 +367,16 @@ graph TB
 
 ## Key Components 🧩
 
-| Component    | Path                                                  | Description                                                                                                                                                                      |
-| ------------ | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Worker Entry | `Source/Worker.ts`                                    | `install`, `activate` and `fetch` handlers; `CACHE_CORE`/`CACHE_ASSET`; `CORE_PRECACHE` (empty); `BASE_REMOTE`; `__DEV__`-gated logging; lazy telemetry import.                  |
-| Register     | `Source/Worker/Register.ts`                           | Registers at `scope: "/"` with `type: "module"`; `WorkerRegistered`; `WorkerReload` reload guard; `updatefound`-based update check; policy lookup.                               |
+| Component    | Path                                                  | Description                                                                                                                                                     |
+| ------------ | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Worker Entry | `Source/Worker.ts`                                    | `install`, `activate` and `fetch` handlers; `CACHE_CORE`/`CACHE_ASSET`; `CORE_PRECACHE` (empty); `BASE_REMOTE`; `__DEV__`-gated logging; lazy telemetry import. |
+| Register     | `Source/Worker/Register.ts`                           | Registers at `scope: "/"` with `type: "module"`; `WorkerRegistered`; `WorkerReload` reload guard; `updatefound`-based update check; policy lookup.              |
 | Policy       | `Source/Worker/Policy.ts`                             | Creates the `WorkerApplication` `Trusted Types` policy; `createScriptURL` accepts only `^\/[^\\:]+\.(js                                                         | mjs)(\?.*)?$`. |
-| CSS Loader   | `Source/Worker/CSS/Load.ts`                           | `window._LOAD_CSS_WORKER`: appends `?Skip=Intercept`, dedupes by `link[href]`, creates the `<link>` and removes it on error.                                                     |
-| Telemetry    | `Source/Telemetry/Bridge.ts`                          | `CaptureEvent` and `CaptureSpan` → OTLP `/v1/traces`, `Initialize()` stamps install and registers the error listener.                                                            |
-| ESBuild      | `Source/Configuration/ESBuild/Worker.ts`, `Target.ts` | `On` flag, `drop: ["debugger", "console"]` and `treeShaking` in production, `__DEV__`/`__INCREMENT__` defines.                                                                   |
-| Build Script | `Source/prepublishOnly.sh`                            | Production build; uses `ESBuild` because `Rest` lacks `--define`.                                                                                                                |
-| Test         | `Test/Telemetry.test.ts`, `vitest.config.ts`          | Vitest suite with `__DEV__=false` and `__INCREMENT__="test"`.                                                                                                                    |
+| CSS Loader   | `Source/Worker/CSS/Load.ts`                           | `window._LOAD_CSS_WORKER`: appends `?Skip=Intercept`, dedupes by `link[href]`, creates the `<link>` and removes it on error.                                    |
+| Telemetry    | `Source/Telemetry/Bridge.ts`                          | `CaptureEvent` and `CaptureSpan` → OTLP `/v1/traces`, `Initialize()` stamps install and registers the error listener.                                           |
+| ESBuild      | `Source/Configuration/ESBuild/Worker.ts`, `Target.ts` | `On` flag, `drop: ["debugger", "console"]` and `treeShaking` in production, `__DEV__`/`__INCREMENT__` defines.                                                  |
+| Build Script | `Source/prepublishOnly.sh`                            | Production build; uses `ESBuild` because `Rest` lacks `--define`.                                                                                               |
+| Test         | `Test/Telemetry.test.ts`, `vitest.config.ts`          | Vitest suite with `__DEV__=false` and `__INCREMENT__="test"`.                                                                                                   |
 
 ---
 
@@ -421,10 +421,10 @@ CSS-as-`JavaScript` shims the workbench imports.
 
 | Consumer        | How Worker is Used                                                                                                                                                 |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Sky** 🌌       | Registers the worker from `window._WORKER` (default `/Worker.js`), loads `Worker/CSS/Load.js` before the application, and provides the `WorkerApplication` policy. |
-| **Wind** 🍃      | Its preload and workbench bundles are served through the `/Static/Application/*` cache; their requests are the ones intercepted.                                   |
+| **Sky** 🌌      | Registers the worker from `window._WORKER` (default `/Worker.js`), loads `Worker/CSS/Load.js` before the application, and provides the `WorkerApplication` policy. |
+| **Wind** 🍃     | Its preload and workbench bundles are served through the `/Static/Application/*` cache; their requests are the ones intercepted.                                   |
 | **Mountain** ⛰️ | Serves navigation responses from `BASE_REMOTE` and receives the dev-only telemetry when the `Pipe` endpoint points at it.                                          |
-| **Rest** 🌊      | Bundles the worker entry; `prepublishOnly.sh` deliberately uses `ESBuild` because `Rest` lacks `--define`.                                                         |
+| **Rest** 🌊     | Bundles the worker entry; `prepublishOnly.sh` deliberately uses `ESBuild` because `Rest` lacks `--define`.                                                         |
 | **Tauri** ⚙️    | Hosts the WebView where the page and the worker run; `BASE_REMOTE` is a query parameter or `self.location.origin`.                                                 |
 
 ---
@@ -539,12 +539,12 @@ Worker is designed to be compatible with:
 
 | Target          | Integration                                                                                                          |
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Sky** 🌌       | Registers the worker from `window._WORKER`, loads the CSS loader early, and supplies the `WorkerApplication` policy. |
-| **Wind** 🍃      | Serves the preload and workbench bundles through `/Static/Application/*` and the navigation handler.                 |
+| **Sky** 🌌      | Registers the worker from `window._WORKER`, loads the CSS loader early, and supplies the `WorkerApplication` policy. |
+| **Wind** 🍃     | Serves the preload and workbench bundles through `/Static/Application/*` and the navigation handler.                 |
 | **Mountain** ⛰️ | Provides the navigation responses at `BASE_REMOTE`.                                                                  |
-| **Rest** 🌊      | Bundles the worker; the publish script uses `ESBuild` directly because `Rest` lacks `--define`.                      |
+| **Rest** 🌊     | Bundles the worker; the publish script uses `ESBuild` directly because `Rest` lacks `--define`.                      |
 | **Tauri** ⚙️    | Hosts the WebView; `BASE_REMOTE` falls back to `self.location.origin`.                                               |
-| **Browsers** 🧭  | Requires the `Service Worker`, `Cache Storage` and (optionally) `Trusted Types` APIs.                                |
+| **Browsers** 🧭 | Requires the `Service Worker`, `Cache Storage` and (optionally) `Trusted Types` APIs.                                |
 
 ---
 
