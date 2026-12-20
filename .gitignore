@@ -4,7 +4,9 @@
 !/Target/release
 
 # Build outputs
-Configuration/
+Configuration/*
+!Configuration/Generated/
+!Configuration/Override/
 .node_modules/
 
 # Environment files
