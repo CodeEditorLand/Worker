@@ -348,15 +348,15 @@ graph TB
 
 **Connection paths:**
 
-| Path                         | Protocol / Mechanism                                                    | Use Case                                        |
-| ---------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
-| Page 📄 → `Register`         | `navigator.serviceWorker.register(URL, { scope: "/", type: "module" })` | Install and activate the worker                 |
-| `Register` 🍩 → `Policy`     | `trustedTypes.createPolicy("WorkerApplication")`                        | `createScriptURL` allowlist for the worker path |
-| `Worker` 🍩 → Network        | `fetch(Request)`                                                        | Navigation and cache misses                     |
-| `Worker` 🍩 → Cache Storage  | `caches.open(Core-INCREMENT / Asset-INCREMENT)`                         | Read and write responses                        |
-| `Worker` 🍩 → Clients        | `Client.postMessage({ Version: "New" })`                                | Tell open pages the increment changed           |
-| `Load.ts` 🔌 → `Worker`      | `fetch` with `?Skip=Intercept`                                          | Second pass that returns the real stylesheet    |
-| `Worker` 🍩 → OTLP           | `fetch` to `<Pipe>/v1/traces`                                            | Dev-only telemetry                              |
+| Path                        | Protocol / Mechanism                                                    | Use Case                                        |
+| --------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
+| Page 📄 → `Register`        | `navigator.serviceWorker.register(URL, { scope: "/", type: "module" })` | Install and activate the worker                 |
+| `Register` 🍩 → `Policy`    | `trustedTypes.createPolicy("WorkerApplication")`                        | `createScriptURL` allowlist for the worker path |
+| `Worker` 🍩 → Network       | `fetch(Request)`                                                        | Navigation and cache misses                     |
+| `Worker` 🍩 → Cache Storage | `caches.open(Core-INCREMENT / Asset-INCREMENT)`                         | Read and write responses                        |
+| `Worker` 🍩 → Clients       | `Client.postMessage({ Version: "New" })`                                | Tell open pages the increment changed           |
+| `Load.ts` 🔌 → `Worker`     | `fetch` with `?Skip=Intercept`                                          | Second pass that returns the real stylesheet    |
+| `Worker` 🍩 → OTLP          | `fetch` to `<Pipe>/v1/traces`                                           | Dev-only telemetry                              |
 
 ---
 
