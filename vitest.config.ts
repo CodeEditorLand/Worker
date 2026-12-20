@@ -7,6 +7,9 @@
  *
  * - Defines `__DEV__` as `"false"` and `__INCREMENT__` as `"test"` for every test, so the suite runs the production branch.
  * - Includes only `.test.ts` files under `Test/` recursively.
+ * - Pins the transform tsconfig to `./tsconfig.check.json` so Vite's oxc
+ *   transform reads the Worker project config instead of failing to resolve the
+ *   workspace base (`@playform/build/tsconfig`).
  *
  * ## Limits
  *
@@ -26,4 +29,6 @@ export default defineConfig({
 	test: {
 		include: ["Test/**/*.test.ts"],
 	},
+
+	tsconfig: "./tsconfig.check.json",
 });
