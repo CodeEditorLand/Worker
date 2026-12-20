@@ -24,6 +24,7 @@ async function LoadWorkerConfig(Env: {
 
 	Clean?: string;
 }): Promise<any> {
+
 	vi.stubEnv("NODE_ENV", Env.NODE_ENV ?? "production");
 
 	vi.stubEnv("TAURI_ENV_DEBUG", Env.TAURI_ENV_DEBUG ?? "false");
@@ -42,6 +43,7 @@ async function LoadTargetConfig(Env: {
 
 	Clean?: string;
 }): Promise<any> {
+
 	vi.stubEnv("NODE_ENV", Env.NODE_ENV ?? "production");
 
 	vi.stubEnv("TAURI_ENV_DEBUG", Env.TAURI_ENV_DEBUG ?? "false");

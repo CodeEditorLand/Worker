@@ -69,6 +69,7 @@ const BASE_REMOTE =
 /** Development-only `console.log` wrapper; a no-op when `__DEV__` is false. */
 const Log = __DEV__
 	? (..._Message: unknown[]) => {
+
 			console.log(
 				`[Worker ${INCREMENT}]`,
 
@@ -77,11 +78,13 @@ const Log = __DEV__
 				..._Message,
 			);
 		}
+
 	: () => {};
 
 /** Development-only `console.error` wrapper; a no-op when `__DEV__` is false. */
 const ErrorLog = __DEV__
 	? (..._Message: unknown[]) => {
+
 			console.error(
 				`[Worker ${INCREMENT}]`,
 
@@ -90,11 +93,13 @@ const ErrorLog = __DEV__
 				..._Message,
 			);
 		}
+
 	: () => {};
 
 /** Development-only `console.warn` wrapper; a no-op when `__DEV__` is false. */
 const WarnLog = __DEV__
 	? (..._Message: unknown[]) => {
+
 			console.warn(
 				`[Worker ${INCREMENT}]`,
 
@@ -103,12 +108,14 @@ const WarnLog = __DEV__
 				..._Message,
 			);
 		}
+
 	: () => {};
 
 /** Lazy-loaded telemetry bridge; only imported when `__DEV__` is true so the production bundle drops it. */
 let WorkerTelemetry: typeof import("./Telemetry/Bridge.js") | undefined;
 
 if (__DEV__) {
+
 	void import("./Telemetry/Bridge.js")
 		.then((Module) => {
 			WorkerTelemetry = Module;

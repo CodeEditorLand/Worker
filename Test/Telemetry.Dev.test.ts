@@ -19,10 +19,13 @@
  */
 
 import fs from "node:fs";
+
 import path from "node:path";
+
 import { fileURLToPath } from "node:url";
 
 import { transform } from "esbuild";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const Root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -34,6 +37,7 @@ let Counter = 0;
 async function LoadBridge(
 	Env: Record<string, string | undefined> = {},
 ): Promise<any> {
+
 	const Source = fs.readFileSync(BridgeSource, "utf8");
 
 	const { code } = await transform(Source, {
@@ -56,6 +60,7 @@ async function LoadBridge(
 }
 
 function ParseSpan(Init: any): any {
+
 	const Body = JSON.parse(Init.body);
 
 	return Body.resourceSpans[0].scopeSpans[0].spans[0];
