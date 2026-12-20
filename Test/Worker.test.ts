@@ -237,6 +237,7 @@ describe("Worker lifecycle", () => {
 
 		expect(Harness.caches.deleted.sort()).toEqual([
 			"Asset-old",
+
 			"Core-old",
 		]);
 
