@@ -12,7 +12,7 @@ var Target_default = /* @__PURE__ */ __name(async (Current) => (await import("de
       __DEV__: On ? "true" : "false",
       __INCREMENT__: `"${`${On ? "DEVELOPMENT" : "PRODUCTION"}-${(await import("ulid")).ulid()}`}"`
     },
-    drop: On ? [] : ["debugger", "console"],
+    drop: On ? [] : ["console"],
     entryPoints: (await import("@playform/build/Target/Function/Entry.js")).default(Current, ["Source/Configuration/*"]),
     logOverride: { "suspicious-logical-operator": "silent" },
     outbase: "Source",

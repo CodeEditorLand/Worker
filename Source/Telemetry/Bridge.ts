@@ -17,7 +17,7 @@
  * - Does not retry, batch, or report failures; `fetch` promises are discarded.
  * - `Initialize` does not register an error listener; it only captures the session-start span.
  * - Flags are read once at module load and compared only against the literal `"false"`; `0` or `off` count as enabled.
- * - `CaptureSpan` does not validate `Pipe`; an empty `Pipe` yields a relative `/v1/traces` fetch.
+ * - An empty `Pipe` disables sending; `Pipe` is otherwise not validated and is used as-is with a trailing slash trimmed.
  */
 
 /** Build-time flag; telemetry sends only when true. */
@@ -32,7 +32,7 @@ const ImportEnv =
 		(import.meta as unknown as Record<string, unknown>)["env"]) ||
 	({} as Record<string, string | undefined>);
 
-/** Read one environment key with a fallback; empty/missing values use the fallback. */
+/** Read one environment key with a fallback; missing values use the fallback, empty values are preserved. */
 const ReadEnv = (Key: string, Fallback: string): string =>
 	((ImportEnv as Record<string, string | undefined>)[Key] as
 		string | undefined) ?? Fallback;
@@ -77,7 +77,7 @@ export const CaptureEvent = (
 
 	Properties: Properties = {},
 ): void => {
-	if (!Emit || !__DEV__) return;
+	if (!Emit || !__DEV__ || Pipe === "") return;
 
 	const Attributes: Array<readonly [string, string]> = Object.entries(
 		Properties,
@@ -98,7 +98,7 @@ export const CaptureSpan = (
 
 	Attributes: ReadonlyArray<readonly [string, string]> = [],
 ): void => {
-	if (!Emit || !__DEV__) return;
+	if (!Emit || !__DEV__ || Pipe === "") return;
 
 	const SpanIdentifier = RandomHex(8);
 

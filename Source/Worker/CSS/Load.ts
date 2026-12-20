@@ -49,8 +49,10 @@ window._LOAD_CSS_WORKER = (_CSS: string): void => {
 
 	const CSS = _CSS + (_CSS.includes("?") ? "&" : "?") + "Skip=Intercept";
 
+	const Selector = `link[href="${CSS.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"]`;
+
 	try {
-		if (document.querySelector(`link[href="${CSS}"]`)) {
+		if (document.querySelector(Selector)) {
 			__DEV__ && Log(`Stylesheet already loaded: ${CSS}`);
 
 			return;

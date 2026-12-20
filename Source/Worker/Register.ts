@@ -18,6 +18,7 @@
  * - Does not act on `updatefound`; the listener only logs and removes itself.
  * - Assumes `Policy.ts` has already created the `WorkerApplication` policy; it never creates one.
  * - Leaves `sessionStorage.WorkerRegistered` set even when the worker never takes control.
+ * - Leaves `sessionStorage.WorkerReload` set when the worker never takes control so a later page load does not reload again.
  */
 
 import type { TrustedTypePolicyFactory } from "trusted-types";
@@ -318,7 +319,10 @@ void ((): void => {
 					}
 				}
 
-				if (sessionStorage.getItem(Reload)) {
+				if (
+					(Controlled || InitiallyControlled) &&
+					sessionStorage.getItem(Reload)
+				) {
 					__DEV__ && Log(`Page controlled. Clearing reload flag.`);
 
 					sessionStorage.removeItem(Reload);
@@ -348,7 +352,10 @@ void ((): void => {
 						);
 				}
 
-				if (sessionStorage.getItem(Reload)) {
+				if (
+					navigator.serviceWorker.controller &&
+					sessionStorage.getItem(Reload)
+				) {
 					sessionStorage.removeItem(Reload);
 				}
 			}

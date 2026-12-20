@@ -17,7 +17,7 @@ export default async (Current: BuildOptions): Promise<BuildOptions> =>
 				__INCREMENT__: `"${`${On ? "DEVELOPMENT" : "PRODUCTION"}-${(await import("ulid")).ulid()}`}"`,
 			},
 
-			drop: On ? [] : ["debugger", "console"],
+			drop: On ? [] : ["console"],
 
 			entryPoints: (
 				await import("@playform/build/Target/Function/Entry.js")

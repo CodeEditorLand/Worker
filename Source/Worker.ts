@@ -9,6 +9,7 @@
  * - `activate`: deletes every cache not named in `CACHE` (`Core-*`, `Asset-*`), claims clients, and posts `{ Version: "New" }` to each window client only when `CurrentClientVersion !== INCREMENT`.
  * - `fetch`: ignores the worker script itself and non-GET requests; navigations are network-first with a `Core-*` cache fallback and a `503` text response when both fail; `Skip=Intercept` requests are cache-first in `Asset-*`; `/Static/Application/*.css` is answered with a cached empty JS module that calls `window._LOAD_CSS_WORKER`; other `/Static/Application/*` requests are cache-first.
  * - `message`: ignores any message whose origin is neither `self.location.origin` nor `BASE_REMOTE`.
+ * - `BASE_REMOTE` is the `BASE_REMOTE` query parameter of the worker URL, else the worker origin; it is used for logging and message-origin checks.
  * - `MUST NOT` throw from a fetch handler: cache failures warn and fall back to the network response or a `5xx` response.
  * - `__DEV__` gates every `Log`/`WarnLog`/`ErrorLog` call and the telemetry bridge; when false they are no-ops and the bridge is never imported.
  *
@@ -340,9 +341,20 @@ self.addEventListener("fetch", (Event) => {
 						);
 				}
 
-				const _Response = await (
-					await caches.open(CACHE_CORE)
-				).match(Request);
+				let _Response: Response | undefined;
+
+				try {
+					_Response = await (
+						await caches.open(CACHE_CORE)
+					).match(Request);
+				} catch (_Error) {
+					__DEV__ &&
+						ErrorLog(
+							`Navigation cache lookup failed for ${Path}:`,
+
+							_Error,
+						);
+				}
 
 				if (_Response) {
 					__DEV__ &&
@@ -438,7 +450,18 @@ self.addEventListener("fetch", (Event) => {
 							_Error,
 						);
 
-					return fetch(Request);
+					return fetch(Request).catch((_FetchError) => {
+						__DEV__ &&
+							ErrorLog(
+								`Network fallback failed for Skip=Intercept ${Path}:`,
+
+								_FetchError,
+							);
+
+						return new Response(`Failed to fetch ${Path}`, {
+							status: 503,
+						});
+					});
 				}),
 		);
 
@@ -591,7 +614,20 @@ self.addEventListener("fetch", (Event) => {
 							_Error,
 						);
 
-					return fetch(Request);
+					return fetch(Request).catch((_FetchError) => {
+						__DEV__ &&
+							ErrorLog(
+								`Network fallback failed for Application asset ${Path}:`,
+
+								_FetchError,
+							);
+
+						return new Response(
+							`Failed to fetch asset ${Path} while offline`,
+
+							{ status: 503 },
+						);
+					});
 				}),
 		);
 

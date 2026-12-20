@@ -7,7 +7,7 @@
  *
  * - `WorkerApplication`: policy shape with `name` and `createScriptURL(input)`.
  * - IIFE: when `window.trustedTypes.createPolicy` exists, creates policy `"WorkerApplication"` and stores it at `window._POLICY_WORKER.WorkerApplication`.
- * - `createScriptURL` accepts only root-relative paths matching `^\/[^\\:]+\.(js|mjs)(\?.*)?$` and returns them unchanged; rejects anything else by throwing `TypeError`.
+ * - `createScriptURL` accepts only root-relative paths matching `^\/[^\\:/][^\\:]*\.(js|mjs)(\?.*)?$` and returns them unchanged; rejects anything else by throwing `TypeError`.
  * - `MUST` run before `Register.ts` reads `window._POLICY_WORKER.WorkerApplication`.
  * - Skips creation with a warning when Trusted Types is unavailable; a policy that already exists is detected from the `"already exists"` `TypeError` message and warned, not rethrown.
  *
@@ -92,7 +92,7 @@ const WarnLog = __DEV__
 						createScriptURL: (Input) => {
 							if (
 								Input &&
-								/^\/[^\\:]+\.(js|mjs)(\?.*)?$/.test(Input)
+								/^\/[^\\:/][^\\:]*\.(js|mjs)(\?.*)?$/.test(Input)
 							) {
 								__DEV__ &&
 									Log(
