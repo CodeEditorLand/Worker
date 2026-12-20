@@ -50,9 +50,9 @@ afterEach(() => {
 describe("WorkerApplication policy", () => {
 	it("creates and stores the policy with a createScriptURL validator", async () => {
 		const CreatePolicy = vi.fn((Name: string, Rules: any) => ({
-			name: Name,
-
 			createScriptURL: Rules.createScriptURL,
+
+			name: Name,
 		}));
 
 		const Window = await LoadPolicy({ createPolicy: CreatePolicy });
@@ -87,9 +87,9 @@ describe("WorkerApplication policy", () => {
 	it("rejects non-root-relative and non-JavaScript URLs with TypeError", async () => {
 		const Window = await LoadPolicy({
 			createPolicy: (Name: string, Rules: any) => ({
-				name: Name,
-
 				createScriptURL: Rules.createScriptURL,
+
+				name: Name,
 			}),
 		});
 
@@ -127,12 +127,16 @@ describe("WorkerApplication policy", () => {
 	});
 
 	it("does not call createPolicy when a policy is already initialized", async () => {
-		const Existing = { name: "WorkerApplication", createScriptURL: vi.fn() };
+		const Existing = {
+			createScriptURL: vi.fn(),
+			name: "WorkerApplication",
+		};
 
 		const CreatePolicy = vi.fn();
 
 		const Window = await LoadPolicy(
 			{ createPolicy: CreatePolicy },
+
 			Existing,
 		);
 

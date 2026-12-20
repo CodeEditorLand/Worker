@@ -86,65 +86,68 @@ async function LoadRegister(Options: LoadOptions = {}): Promise<{
 	);
 
 	const SessionStorage = {
-		getItem: vi.fn((Key: string) => (Session.has(Key) ? Session.get(Key)! : null)),
-
-		setItem: vi.fn((Key: string, Value: string) => {
-			Session.set(Key, String(Value));
-		}),
+		getItem: vi.fn((Key: string) =>
+			Session.has(Key) ? Session.get(Key)! : null,
+		),
 
 		removeItem: vi.fn((Key: string) => {
 			Session.delete(Key);
+		}),
+
+		setItem: vi.fn((Key: string, Value: string) => {
+			Session.set(Key, String(Value));
 		}),
 	};
 
 	const Location = {
 		pathname: Options.pathname ?? "/",
 
-		replace: vi.fn(),
-
 		reload: vi.fn(),
+
+		replace: vi.fn(),
 	};
 
 	const Document = {
-		readyState: Options.readyState ?? "complete",
-
 		addEventListener: vi.fn(),
+
+		readyState: Options.readyState ?? "complete",
 	};
 
 	const Register =
 		Options.register ??
 		vi.fn(async () => ({
-			scope: "https://app.test/",
+			active: {},
 
 			installing: null,
 
-			waiting: null,
+			scope: "https://app.test/",
 
-			active: {},
+			waiting: null,
 		}));
 
-	const GetRegistration = Options.getRegistration ?? vi.fn(async () => undefined);
+	const GetRegistration =
+		Options.getRegistration ?? vi.fn(async () => undefined);
 
 	const ServiceWorker = {
 		controller: Options.controller ? {} : null,
 
-		register: Register,
+		getRegistration: GetRegistration,
 
 		ready: Options.ready ?? Promise.resolve(),
 
-		getRegistration: GetRegistration,
+		register: Register,
 	};
 
 	const Window = {
+		_POLICY_WORKER: Options.policy
+			? { WorkerApplication: Options.policy }
+			: undefined,
+
 		_WORKER: Options.workerPath ?? "/Worker.js",
 
 		location: Location,
 
 		trustedTypes: Options.trustedTypes ? {} : undefined,
-
-		_POLICY_WORKER: Options.policy
-			? { WorkerApplication: Options.policy }
-			: undefined,
 	};
 
 	vi.stubGlobal("window", Window);
@@ -155,7 +158,10 @@ async function LoadRegister(Options: LoadOptions = {}): Promise<{
 
 	vi.stubGlobal(
 		"navigator",
-		Options.withServiceWorker === false ? {} : { serviceWorker: ServiceWorker },
+
+		Options.withServiceWorker === false
+			? {}
+			: { serviceWorker: ServiceWorker },
 	);
 
 	vi.resetModules();
@@ -163,19 +169,19 @@ async function LoadRegister(Options: LoadOptions = {}): Promise<{
 	await import("../Source/Worker/Register.js");
 
 	return {
-		window: Window,
-
 		document: Document,
+
+		getRegistration: GetRegistration,
 
 		location: Location,
 
-		session: Session,
+		register: Register,
 
 		serviceWorker: ServiceWorker,
 
-		register: Register,
+		session: Session,
 
-		getRegistration: GetRegistration,
+		window: Window,
 	};
 }
 
@@ -212,16 +218,18 @@ describe("Register bootstrap", () => {
 		const CreateScriptURL = vi.fn((Input: string) => ({ trusted: Input }));
 
 		const Harness = await LoadRegister({
-			trustedTypes: true,
-
 			policy: { createScriptURL: CreateScriptURL },
+
+			trustedTypes: true,
 
 			workerPath: "/custom.mjs?BASE_REMOTE=x",
 		});
 
 		await Flush();
 
-		expect(CreateScriptURL).toHaveBeenCalledWith("/custom.mjs?BASE_REMOTE=x");
+		expect(CreateScriptURL).toHaveBeenCalledWith(
+			"/custom.mjs?BASE_REMOTE=x",
+		);
 
 		expect(Harness.register).toHaveBeenCalledWith(
 			{ trusted: "/custom.mjs?BASE_REMOTE=x" },

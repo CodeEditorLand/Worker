@@ -510,8 +510,8 @@ These keys come from `.env.Land.Telemetry` (`Pipe`, `Emit`, `Capture`, `Trace`,
 - **The registration URL is allowlisted.** When `Trusted Types` is enforced,
   `Register.ts` passes `window._WORKER` through
   `WorkerApplication.createScriptURL`, which accepts only a root-relative
-  `.js`/`.mjs` path (`^\/[^\\:/][^\\:]*\.(js|mjs)(\?.*)?$`) - no scheme, no colon, no
-  protocol-relative URL.
+  `.js`/`.mjs` path (`^\/[^\\:/][^\\:]*\.(js|mjs)(\?.*)?$`) - no scheme, no
+  colon, no protocol-relative URL.
 - **The policy fails closed.** If `Trusted Types` is present but the
   `WorkerApplication` policy is missing, registration throws rather than falling
   back to a raw string. The plain-string path is taken only when the browser

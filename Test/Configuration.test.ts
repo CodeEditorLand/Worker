@@ -105,7 +105,9 @@ describe("ESBuild configuration", () => {
 
 		expect(Target.define.__DEV__).toBe("true");
 
-		expect(Target.define.__INCREMENT__).toMatch(/^"DEVELOPMENT-[0-9A-Z]+"$/);
+		expect(Target.define.__INCREMENT__).toMatch(
+			/^"DEVELOPMENT-[0-9A-Z]+"$/,
+		);
 
 		expect(Target.drop).toEqual([]);
 

@@ -105,15 +105,15 @@ function MakeEvent(Request: any = MakeRequest("https://app.test/")): {
 	const Waits: Promise<unknown>[] = [];
 
 	const Event = {
+		clientId: "client-1",
+
 		request: Request,
 
-		clientId: "client-1",
+		respondWith: vi.fn(),
 
 		waitUntil: vi.fn((Promise_: Promise<unknown>) => {
 			Waits.push(Promise_);
 		}),
-
-		respondWith: vi.fn(),
 	};
 
 	return { Event, Waits };
@@ -143,6 +143,16 @@ async function LoadWorker(Options: { search?: string } = {}): Promise<{
 	};
 
 	const self = {
+		addEventListener: vi.fn((Type: string, Handler_: Handler) => {
+			listeners[Type] = Handler_;
+		}),
+
+		clients: {
+			claim: vi.fn(async () => {}),
+
+			matchAll: vi.fn(async () => [Client]),
+		},
+
 		location: new URL(
 			`https://app.test/Worker.js${Options.search ?? "?BASE_REMOTE=https://remote.test"}`,
 		),
@@ -151,17 +161,7 @@ async function LoadWorker(Options: { search?: string } = {}): Promise<{
 
 		registration: { scope: "https://app.test/" },
 
-		addEventListener: vi.fn((Type: string, Handler_: Handler) => {
-			listeners[Type] = Handler_;
-		}),
-
 		skipWaiting: vi.fn(async () => {}),
-
-		clients: {
-			claim: vi.fn(async () => {}),
-
-			matchAll: vi.fn(async () => [Client]),
-		},
 	};
 
 	const CacheStorage = new FakeCaches();
@@ -178,7 +178,7 @@ async function LoadWorker(Options: { search?: string } = {}): Promise<{
 
 	await import("../Source/Worker.js");
 
-	return { self, listeners, caches: CacheStorage, fetch: Fetch, posted };
+	return { caches: CacheStorage, fetch: Fetch, listeners, posted, self };
 }
 
 afterEach(() => {
@@ -235,7 +235,10 @@ describe("Worker lifecycle", () => {
 
 		await Promise.all(First.Waits);
 
-		expect(Harness.caches.deleted.sort()).toEqual(["Asset-old", "Core-old"]);
+		expect(Harness.caches.deleted.sort()).toEqual([
+			"Asset-old",
+			"Core-old",
+		]);
 
 		expect(Harness.self.clients.claim).toHaveBeenCalledTimes(1);
 
@@ -297,7 +300,9 @@ describe("Worker fetch routes", () => {
 
 		const Request = MakeRequest("https://app.test/", { mode: "navigate" });
 
-		Harness.fetch.mockResolvedValueOnce(new Response("shell", { status: 200 }));
+		Harness.fetch.mockResolvedValueOnce(
+			new Response("shell", { status: 200 }),
+		);
 
 		const { Event, Waits } = MakeEvent(Request);
 
@@ -519,7 +524,9 @@ describe("Worker fetch routes", () => {
 	it("serves other Application assets cache-first and caches misses", async () => {
 		const Harness = await LoadWorker();
 
-		const Request = MakeRequest("https://app.test/Static/Application/app.js");
+		const Request = MakeRequest(
+			"https://app.test/Static/Application/app.js",
+		);
 
 		Harness.fetch.mockResolvedValueOnce(new Response("bundle"));
 
@@ -549,7 +556,9 @@ describe("Worker fetch routes", () => {
 	it("returns 503 when an Application asset network fetch throws", async () => {
 		const Harness = await LoadWorker();
 
-		const Request = MakeRequest("https://app.test/Static/Application/app.js");
+		const Request = MakeRequest(
+			"https://app.test/Static/Application/app.js",
+		);
 
 		Harness.fetch.mockRejectedValueOnce(new Error("offline"));
 
@@ -565,7 +574,9 @@ describe("Worker fetch routes", () => {
 	it("returns 503 when an Application asset cache and network both fail", async () => {
 		const Harness = await LoadWorker();
 
-		const Request = MakeRequest("https://app.test/Static/Application/app.js");
+		const Request = MakeRequest(
+			"https://app.test/Static/Application/app.js",
+		);
 
 		Harness.caches.failOpen = true;
 
@@ -601,25 +612,25 @@ describe("Worker messages", () => {
 
 		expect(() =>
 			Harness.listeners.message!({
-				origin: "https://evil.test",
-
 				data: { type: "evil" },
+
+				origin: "https://evil.test",
 			}),
 		).not.toThrow();
 
 		expect(() =>
 			Harness.listeners.message!({
-				origin: "https://app.test",
-
 				data: { type: "self" },
+
+				origin: "https://app.test",
 			}),
 		).not.toThrow();
 
 		expect(() =>
 			Harness.listeners.message!({
-				origin: "https://remote.test",
-
 				data: { type: "remote" },
+
+				origin: "https://remote.test",
 			}),
 		).not.toThrow();
 	});

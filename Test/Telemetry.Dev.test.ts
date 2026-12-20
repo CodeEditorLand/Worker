@@ -18,11 +18,11 @@
  * - Does not perform a real HTTP request; `fetch` is stubbed.
  */
 
-import { transform } from "esbuild";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { transform } from "esbuild";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const Root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -37,17 +37,17 @@ async function LoadBridge(
 	const Source = fs.readFileSync(BridgeSource, "utf8");
 
 	const { code } = await transform(Source, {
-		loader: "ts",
-
-		format: "esm",
-
-		target: "es2022",
-
 		define: {
 			__DEV__: "true",
 
 			"import.meta.env": JSON.stringify(Env),
 		},
+
+		format: "esm",
+
+		loader: "ts",
+
+		target: "es2022",
 	});
 
 	const Url = `data:text/javascript;base64,${Buffer.from(`${code}\n// ${++Counter}`).toString("base64")}`;
@@ -74,11 +74,11 @@ describe("Worker telemetry bridge (development)", () => {
 		vi.stubGlobal("fetch", Fetch);
 
 		const Bridge = await LoadBridge({
-			Pipe: "http://127.0.0.1:9999/",
-
 			Capture: "true",
 
 			Emit: "true",
+
+			Pipe: "http://127.0.0.1:9999/",
 		});
 
 		Bridge.CaptureSpan("worker:error", 1, 2, [
@@ -133,9 +133,7 @@ describe("Worker telemetry bridge (development)", () => {
 
 		expect(Span.status).toEqual({ code: 1 });
 
-		expect(Fetch.mock.calls[0]![0]).toBe(
-			"http://127.0.0.1:4318/v1/traces",
-		);
+		expect(Fetch.mock.calls[0]![0]).toBe("http://127.0.0.1:4318/v1/traces");
 	});
 
 	it("captures zero-duration events with stringified properties", async () => {
@@ -146,9 +144,9 @@ describe("Worker telemetry bridge (development)", () => {
 		const Bridge = await LoadBridge({});
 
 		Bridge.CaptureEvent("land:worker:install", {
-			increment: "test",
-
 			count: 2,
+
+			increment: "test",
 
 			ok: true,
 		});
@@ -170,11 +168,11 @@ describe("Worker telemetry bridge (development)", () => {
 
 	it("sends nothing when Capture or Emit is false or Pipe is empty", async () => {
 		for (const Env of [
-			{ Pipe: "http://127.0.0.1:9999", Capture: "false", Emit: "true" },
+			{ Capture: "false", Emit: "true", Pipe: "http://127.0.0.1:9999" },
 
-			{ Pipe: "http://127.0.0.1:9999", Capture: "true", Emit: "false" },
+			{ Capture: "true", Emit: "false", Pipe: "http://127.0.0.1:9999" },
 
-			{ Pipe: "", Capture: "true", Emit: "true" },
+			{ Capture: "true", Emit: "true", Pipe: "" },
 		]) {
 			const Fetch = vi.fn(async () => new Response("ok"));
 

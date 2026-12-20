@@ -36,7 +36,8 @@ async function LoadCss(): Promise<{
 
 		const Suffix = '"]';
 
-		if (!Selector.startsWith(Prefix) || !Selector.endsWith(Suffix)) return null;
+		if (!Selector.startsWith(Prefix) || !Selector.endsWith(Suffix))
+			return null;
 
 		const Raw = Selector.slice(Prefix.length, -Suffix.length);
 
@@ -47,19 +48,13 @@ async function LoadCss(): Promise<{
 
 	const CreateElement = vi.fn((Tag: string) => {
 		const Link: any = {
-			tagName: Tag,
-
-			rel: "",
-
-			type: "",
-
 			href: "",
 
 			onerror: null,
 
 			onload: null,
 
-			removed: false,
+			rel: "",
 
 			remove: vi.fn(() => {
 				Link.removed = true;
@@ -68,6 +63,12 @@ async function LoadCss(): Promise<{
 
 				if (Index >= 0) Links.splice(Index, 1);
 			}),
+
+			removed: false,
+
+			tagName: Tag,
+
+			type: "",
 		};
 
 		return Link;
@@ -78,11 +79,11 @@ async function LoadCss(): Promise<{
 	});
 
 	const Document = {
-		querySelector: QuerySelector,
-
 		createElement: CreateElement,
 
 		head: { appendChild: AppendChild },
+
+		querySelector: QuerySelector,
 	};
 
 	const Window: any = {};
@@ -96,15 +97,15 @@ async function LoadCss(): Promise<{
 	await import("../Source/Worker/CSS/Load.js");
 
 	return {
-		window: Window,
+		appendChild: AppendChild,
+
+		createElement: CreateElement,
 
 		links: Links,
 
 		querySelector: QuerySelector,
 
-		createElement: CreateElement,
-
-		appendChild: AppendChild,
+		window: Window,
 	};
 }
 
@@ -132,9 +133,7 @@ describe("window._LOAD_CSS_WORKER", () => {
 
 		expect(Link.type).toBe("text/css");
 
-		expect(Link.href).toBe(
-			"/Static/Application/theme.css?Skip=Intercept",
-		);
+		expect(Link.href).toBe("/Static/Application/theme.css?Skip=Intercept");
 
 		expect(Harness.appendChild).toHaveBeenCalledWith(Link);
 
