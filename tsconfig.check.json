@@ -1,10 +1,10 @@
 {
 	"extends": "./tsconfig.json",
 	"compilerOptions": {
-		"composite": false,
+		"composite": true,
 		"declaration": false,
 		"declarationMap": false,
-		"incremental": false,
+		"incremental": true,
 		"noEmit": true,
 		"emitDeclarationOnly": false,
 		"checkJs": false,
