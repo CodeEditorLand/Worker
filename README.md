@@ -138,10 +138,10 @@ value of `registration.update()` (which always resolves to the registration).
 enable clean cut-over on new deployments; activation deletes every other cache
 and `self.clients.claim()` takes control of open pages.
 
-**Dev-Only Telemetry Bridge** - Dual-pipe telemetry (`PostHog` `/capture/` +
-`OTLP` `/v1/traces`) from inside the `Service Worker` context. Uses the `fetch`
-API directly (no `Node.js` HTTP, no CDN-loaded SDKs - service workers cannot
-load scripts post-install) with build-baked endpoints from `import.meta.env`.
+**Dev-Only Telemetry Bridge** - `OTLP` telemetry (`/v1/traces`) from inside the
+`Service Worker` context. Uses the `fetch` API directly (no `Node.js` HTTP, no
+CDN-loaded SDKs - service workers cannot load scripts post-install) with
+build-baked endpoints from `import.meta.env`. `PostHog` is decommissioned;
 `CaptureEvent` and `CaptureSpan` are no-ops in production.
 
 ```mermaid
@@ -151,7 +151,7 @@ graph TB
     ROOT --> CSS["Dynamic CSS<br/>two-pass pipeline"]:::worker
     ROOT --> TT["Trusted Types<br/>WorkerApplication"]:::sec
     ROOT --> REG["Register<br/>scope / + updatefound"]:::worker
-    ROOT --> TEL["PostHog + OTLP<br/>dev-only telemetry"]:::worker
+    ROOT --> TEL["OTLP<br/>dev-only telemetry"]:::worker
     ROOT --> INC["Increment-aware<br/>cache keys"]:::cache
     classDef main fill:#f0d0ff,stroke:#9b59b6,stroke-width:2px,color:#2c0050;
     classDef worker fill:#cce8ff,stroke:#2980b9,stroke-width:2px,color:#003050;
@@ -321,7 +321,6 @@ graph TB
 
     subgraph REMOTE["Remote"]
         NET["Network - BASE_REMOTE"]
-        PH["PostHog /capture/"]
         OTLP["OTLP /v1/traces"]
     end
 
@@ -339,7 +338,6 @@ graph TB
     FETCH -->|"JS shim"| LOAD
     LOAD -->|"?Skip=Intercept"| FETCH
     ENTRY --> TEL
-    TEL --> PH
     TEL --> OTLP
 
     classDef page fill:#e0f0ff,stroke:#2471a3,stroke-width:1px,color:#001030;
@@ -358,7 +356,7 @@ graph TB
 | `Worker` 🍩 → Cache Storage  | `caches.open(Core-INCREMENT / Asset-INCREMENT)`                         | Read and write responses                        |
 | `Worker` 🍩 → Clients        | `Client.postMessage({ Version: "New" })`                                | Tell open pages the increment changed           |
 | `Load.ts` 🔌 → `Worker`      | `fetch` with `?Skip=Intercept`                                          | Second pass that returns the real stylesheet    |
-| `Worker` 🍩 → PostHog / OTLP | `fetch` to `/capture/` and `/v1/traces`                                 | Dev-only telemetry                              |
+| `Worker` 🍩 → OTLP           | `fetch` to `<Pipe>/v1/traces`                                            | Dev-only telemetry                              |
 
 ---
 
@@ -370,9 +368,9 @@ graph TB
 | Register     | `Source/Worker/Register.ts`                           | Registers at `scope: "/"` with `type: "module"`; `WorkerRegistered`; `WorkerReload` reload guard; `updatefound`-based update check; policy lookup.              |
 | Policy       | `Source/Worker/Policy.ts`                             | Creates the `WorkerApplication` `Trusted Types` policy; `createScriptURL` accepts only `^\/[^\\:]+\.(js                                                         | mjs)(\?.*)?$`. |
 | CSS Loader   | `Source/Worker/CSS/Load.ts`                           | `window._LOAD_CSS_WORKER`: appends `?Skip=Intercept`, dedupes by `link[href]`, creates the `<link>` and removes it on error.                                    |
-| Telemetry    | `Source/Telemetry/Bridge.ts`                          | `CaptureEvent` → PostHog `/capture/`, `CaptureSpan` → OTLP `/v1/traces`, `Initialize()` stamps install and registers the error listener.                        |
+| Telemetry    | `Source/Telemetry/Bridge.ts`                          | `CaptureEvent` and `CaptureSpan` → OTLP `/v1/traces`, `Initialize()` stamps install and registers the error listener.                                           |
 | ESBuild      | `Source/Configuration/ESBuild/Worker.ts`, `Target.ts` | `On` flag, `drop: ["debugger", "console"]` and `treeShaking` in production, `__DEV__`/`__INCREMENT__` defines.                                                  |
-| Build Script | `Source/prepublishOnly.sh`, `Source/Run.sh`           | Production build and development watch; `prepublishOnly.sh` uses `ESBuild` because `Rest` lacks `--define`.                                                     |
+| Build Script | `Source/prepublishOnly.sh`                            | Production build; uses `ESBuild` because `Rest` lacks `--define`.                                                                                               |
 | Test         | `Test/Telemetry.test.ts`, `vitest.config.ts`          | Vitest suite with `__DEV__=false` and `__INCREMENT__="test"`.                                                                                                   |
 
 ---
@@ -393,8 +391,7 @@ Worker/
 │   │   ├── Policy.ts
 │   │   └── Register.ts
 │   ├── Worker.ts
-│   ├── prepublishOnly.sh
-│   └── Run.sh
+│   └── prepublishOnly.sh
 ├── Test/                           # Telemetry.test.ts
 ├── vitest.config.ts
 ├── tsconfig.json
@@ -421,7 +418,7 @@ CSS-as-`JavaScript` shims the workbench imports.
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Sky** 🌌      | Registers the worker from `window._WORKER` (default `/Worker.js`), loads `Worker/CSS/Load.js` before the application, and provides the `WorkerApplication` policy. |
 | **Wind** 🍃     | Its preload and workbench bundles are served through the `/Static/Application/*` cache; their requests are the ones intercepted.                                   |
-| **Mountain** ⛰️ | Serves navigation responses from `BASE_REMOTE` and receives the dev-only telemetry when the `Pipe`/`Beam` endpoints point at it.                                   |
+| **Mountain** ⛰️ | Serves navigation responses from `BASE_REMOTE` and receives the dev-only telemetry when the `Pipe` endpoint points at it.                                          |
 | **Rest** 🌊     | Bundles the worker entry; `prepublishOnly.sh` deliberately uses `ESBuild` because `Rest` lacks `--define`.                                                         |
 | **Tauri** ⚙️    | Hosts the WebView where the page and the worker run; `BASE_REMOTE` is a query parameter or `self.location.origin`.                                                 |
 
@@ -441,13 +438,6 @@ CSS-as-`JavaScript` shims the workbench imports.
 cd Element/Worker
 pnpm install
 pnpm run prepublishOnly
-```
-
-### Development (Watch Mode) ⚙️
-
-```bash
-cd Element/Worker
-pnpm run Run
 ```
 
 ### Test 🧪
@@ -470,7 +460,6 @@ suite exercises the production shape of the telemetry bridge.
 | Script                    | Description                                                               |
 | ------------------------- | ------------------------------------------------------------------------- |
 | `pnpm run prepublishOnly` | Production build: `ESBuild` compile with `drop: console` and tree-shaking |
-| `pnpm run Run`            | Development watch mode with `ESBuild`                                     |
 | `pnpm run test`           | `vitest --run` over `Test/**/*.test.ts`                                   |
 | `pnpm run type-check`     | `tsc --noEmit -p tsconfig.json`                                           |
 
@@ -489,15 +478,15 @@ either. `BASE_REMOTE` is resolved at runtime in `Source/Worker.ts`:
 Telemetry is additionally shaped by `import.meta.env` keys read in
 `Telemetry/Bridge.ts`:
 
-| Key         | Default                    | Role                                                         |
-| ----------- | -------------------------- | ------------------------------------------------------------ |
-| `Capture`   | `true`                     | Master kill switch for both pipes                            |
-| `Report`    | `true`                     | `PostHog` capture toggle (requires `Capture`)                |
-| `Emit`      | `true`                     | `OTLP` span toggle (requires `Capture`)                      |
-| `Authorize` | empty                      | `PostHog` API key                                            |
-| `Beam`      | `https://eu.i.posthog.com` | `PostHog` host                                               |
-| `Pipe`      | `http://127.0.0.1:4318`    | `OTLP` endpoint                                              |
-| `Brand`     | empty                      | Distinct identifier (falls back to `land-dev-worker-shared`) |
+| Key       | Default                 | Role                                                         |
+| --------- | ----------------------- | ------------------------------------------------------------ |
+| `Capture` | `true`                  | Master kill switch for the `OTLP` pipe                       |
+| `Emit`    | `true`                  | `OTLP` span toggle (requires `Capture`)                      |
+| `Pipe`    | `http://127.0.0.1:4318` | `OTLP` endpoint                                              |
+| `Brand`   | empty                   | Distinct identifier (falls back to `land-dev-worker-shared`) |
+
+These keys come from `.env.Land.Telemetry` (`Pipe`, `Emit`, `Capture`, `Trace`,
+`Record`) - development opt-in only; release builds ship with zero telemetry.
 
 ### Key Dependencies 🧩
 
@@ -532,9 +521,8 @@ Telemetry is additionally shaped by `import.meta.env` keys read in
   `?Skip=Intercept` requests are handled; every other request passes through
   untouched.
 - **Telemetry is dev-only and opt-in.** `Telemetry/Bridge.ts` is lazy-imported
-  under `__DEV__`, honours `Capture` as a master kill switch plus the
-  `Report`/`Emit` per-pipe toggles, and is dropped from the production bundle by
-  tree-shaking.
+  under `__DEV__`, honours `Capture` as a master kill switch plus the `Emit`
+  toggle, and is dropped from the production bundle by tree-shaking.
 - **Report a vulnerability** through the
   [Security Policy](https://github.com/CodeEditorLand/Worker/security/policy).
 
