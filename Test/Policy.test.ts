@@ -69,7 +69,7 @@ describe("WorkerApplication policy", () => {
 
 		expect(Policy.name).toBe("WorkerApplication");
 
-		for (const Url of [
+		for (const URL of [
 			"/Worker.js",
 
 			"/Worker.mjs",
@@ -80,7 +80,7 @@ describe("WorkerApplication policy", () => {
 
 			"/Worker.mjs?a=1&b=2",
 		]) {
-			expect(Policy.createScriptURL(Url)).toBe(Url);
+			expect(Policy.createScriptURL(URL)).toBe(URL);
 		}
 	});
 
@@ -95,7 +95,7 @@ describe("WorkerApplication policy", () => {
 
 		const Policy = Window._POLICY_WORKER.WorkerApplication;
 
-		for (const Url of [
+		for (const URL of [
 			"https://evil.test/Worker.js",
 
 			"//evil.test/Worker.js",
@@ -114,7 +114,7 @@ describe("WorkerApplication policy", () => {
 
 			"/.js",
 		]) {
-			expect(() => Policy.createScriptURL(Url)).toThrow(TypeError);
+			expect(() => Policy.createScriptURL(URL)).toThrow(TypeError);
 		}
 	});
 

@@ -1,4 +1,5 @@
 export const On = (await import("./Worker.js")).On;
+
 export default async (Current) => (await import("deepmerge-ts")).deepmerge((await import("./Worker.js")).default, {
 	define: {
 		__DEV__: On ? "true" : "false",

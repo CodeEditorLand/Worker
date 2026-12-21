@@ -18,7 +18,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-async function LoadCss(): Promise<{
+async function LoadCSS(): Promise<{
 	window: any;
 
 	links: any[];
@@ -117,7 +117,7 @@ afterEach(() => {
 
 describe("window._LOAD_CSS_WORKER", () => {
 	it("appends a stylesheet link with Skip=Intercept and dedupes it", async () => {
-		const Harness = await LoadCss();
+		const Harness = await LoadCSS();
 
 		expect(Harness.window._LOAD_CSS_WORKER).toBeTypeOf("function");
 
@@ -147,7 +147,7 @@ describe("window._LOAD_CSS_WORKER", () => {
 	});
 
 	it("uses & when the CSS URL already has a query", async () => {
-		const Harness = await LoadCss();
+		const Harness = await LoadCSS();
 
 		Harness.window._LOAD_CSS_WORKER("/Static/Application/theme.css?v=1");
 
@@ -157,7 +157,7 @@ describe("window._LOAD_CSS_WORKER", () => {
 	});
 
 	it("removes the link when it fails to load", async () => {
-		const Harness = await LoadCss();
+		const Harness = await LoadCSS();
 
 		Harness.window._LOAD_CSS_WORKER("/Static/Application/theme.css");
 
@@ -173,7 +173,7 @@ describe("window._LOAD_CSS_WORKER", () => {
 	});
 
 	it("does not remove the link when it loads", async () => {
-		const Harness = await LoadCss();
+		const Harness = await LoadCSS();
 
 		Harness.window._LOAD_CSS_WORKER("/Static/Application/theme.css");
 
@@ -187,7 +187,7 @@ describe("window._LOAD_CSS_WORKER", () => {
 	});
 
 	it("escapes quotes and backslashes in the duplicate selector", async () => {
-		const Harness = await LoadCss();
+		const Harness = await LoadCSS();
 
 		Harness.window._LOAD_CSS_WORKER('/Static/Application/a".css');
 
@@ -203,7 +203,7 @@ describe("window._LOAD_CSS_WORKER", () => {
 	});
 
 	it("swallows DOM errors without appending a link", async () => {
-		const Harness = await LoadCss();
+		const Harness = await LoadCSS();
 
 		Harness.querySelector.mockImplementation(() => {
 			throw new Error("bad selector");

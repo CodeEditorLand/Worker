@@ -44,11 +44,11 @@ class FakeCache {
 		this.entries.set(Key, Response.clone());
 	}
 
-	async addAll(Urls: string[]): Promise<void> {
-		this.addAllCalls.push([...Urls]);
+	async addAll(URLs: string[]): Promise<void> {
+		this.addAllCalls.push([...URLs]);
 
-		for (const Url of Urls) {
-			this.entries.set(Url, new Response("precache"));
+		for (const URLString of URLs) {
+			this.entries.set(URLString, new Response("precache"));
 		}
 	}
 }
@@ -83,9 +83,12 @@ class FakeCaches {
 	}
 }
 
-function MakeRequest(Url: string, Options: Record<string, unknown> = {}): any {
+function MakeRequest(
+	URLString: string,
+	Options: Record<string, unknown> = {},
+): any {
 	return {
-		url: Url,
+		url: URLString,
 
 		method: "GET",
 

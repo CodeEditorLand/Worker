@@ -50,9 +50,9 @@ async function LoadBridge(
 		target: "es2022",
 	});
 
-	const Url = `data:text/javascript;base64,${Buffer.from(`${code}\n// ${++Counter}`).toString("base64")}`;
+	const URL = `data:text/javascript;base64,${Buffer.from(`${code}\n// ${++Counter}`).toString("base64")}`;
 
-	return await import(Url);
+	return await import(URL);
 }
 
 function ParseSpan(Init: any): any {
@@ -89,9 +89,9 @@ describe("Worker telemetry bridge (development)", () => {
 
 		expect(Fetch).toHaveBeenCalledTimes(1);
 
-		const [Url, Init] = Fetch.mock.calls[0]!;
+		const [URL, Init] = Fetch.mock.calls[0]!;
 
-		expect(Url).toBe("http://127.0.0.1:9999/v1/traces");
+		expect(URL).toBe("http://127.0.0.1:9999/v1/traces");
 
 		expect(Init.method).toBe("POST");
 
