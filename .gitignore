@@ -1,20 +1,46 @@
-# Worker Package - Ephemeral build artifacts
-/Target/*
-!/Target/debug
-!/Target/release
+# =============================================================================
+# Git Ignore Configuration for Worker
+# =============================================================================
 
-# Build outputs
-.node_modules/
+# Build output
+/Target/
+Cargo.lock
+.turbo/
+
+# Rust formatter backup files
+*.rs.bk
+
+# Backup files
+*.backup
+
+# Documentation build output (Documentation/Rust cargo target directory)
+Documentation/Rust/debug
+Documentation/Rust/release
+Documentation/Rust/.rustc_info.json
+Documentation/Rust/.rustdoc_fingerprint.json
+Documentation/Rust/CACHEDIR.TAG
+
+# Node.js / TypeScript
+node_modules/
+tsconfig.tsbuildinfo
 
 # Environment files
 .env
 .env.local
+.env.*.local
 
 # Logs
 *.log
+npm-debug.log*
 
 # IDE
 .vscode/
 .idea/
+*.iml
+*.swp
+*.swo
+*~
 
-tsconfig.tsbuildinfo
+# OS
+.DS_Store
+Thumbs.db
