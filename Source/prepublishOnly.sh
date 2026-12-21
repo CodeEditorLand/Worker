@@ -4,9 +4,9 @@ set -e
 # Worker is compiled by Rest: the OXC compiler, not esbuild.
 #
 # The `__DEV__` / `__INCREMENT__` defines this Element's service worker reads
-# are passed as `--Define` values (`ResolveDefines` vocabulary in
-# `Source/Configuration/ESBuild/Worker.ts`); Rest folds them into the emitted
-# JavaScript as literals, so the tree no longer carries bare identifiers.
+# are passed as `--Define` values (`ResolveDefines` vocabulary); Rest folds
+# them into the emitted JavaScript as literals, so the tree no longer carries
+# bare identifiers.
 
 RestBinary="${RestBinary:-}"
 
