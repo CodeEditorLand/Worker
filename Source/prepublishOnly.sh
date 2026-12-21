@@ -1,19 +1,51 @@
 #!/usr/bin/env sh
+set -e
 
-Build "Source/Configuration/**/*.ts" \
-	--ESBuild Source/Configuration/ESBuild/Worker.ts
+# Worker is compiled by Rest: the OXC compiler, not esbuild.
+#
+# The `__DEV__` / `__INCREMENT__` defines this Element's service worker reads
+# are passed as `--Define` values (`ResolveDefines` vocabulary in
+# `Source/Configuration/ESBuild/Worker.ts`); Rest folds them into the emitted
+# JavaScript as literals, so the tree no longer carries bare identifiers.
 
-# One pass, with the compiler that honours this Element's defines.
-#
-# `Compiler=Rest` is the tree-wide default and it is faster, but Rest has no
-# `--define`, and this Element's config injects `__DEV__` and `__INCREMENT__`.
-# A Rest-compiled tree therefore ships the bare identifiers: the service worker
-# threw `ReferenceError: Can't find variable: __INCREMENT__` at registration and
-# never installed, while every asset still served 200. A tree that differs by
-# its declared defines is not this Element's output, so the defines win and the
-# compiler follows them.
-#
-# When Rest gains `--define`, the `Compiler=Rest` branch returns here and the
-# two compilers agree again; until then a divergence is not an optimisation.
-Build "Source/**/*.ts" \
-	--ESBuild Configuration/ESBuild/Target.js
+RestBinary="${RestBinary:-../../Target/debug/Rest}"
+
+if [ ! -x "$RestBinary" ]; then
+	printf 'no executable at %s (cargo build -p Rest)\n' "$RestBinary" >&2
+
+	exit 1
+fi
+
+On=false
+
+if [ "${NODE_ENV:-}" = "development" ] || [ "${TAURI_ENV_DEBUG:-}" = "true" ]; then
+	On=true
+fi
+
+Increment="${Increment:-Unversioned}"
+
+if [ "$On" = "true" ]; then
+	Increment="DEVELOPMENT-${Increment}"
+else
+	Increment="PRODUCTION-${Increment}"
+fi
+
+# Stage 1: build-time configuration modules (`Source/Configuration/**` ->
+# `Configuration/`).
+"$RestBinary" Compile \
+	--Input Source/Configuration \
+	--Output Configuration \
+	--Module esmodule \
+	--Target esnext \
+	--Exclude "node_modules,.d.ts"
+
+# Stage 2: production sources (`Source/**` -> `Target/`), minus the
+# configuration tree compiled above.
+"$RestBinary" Compile \
+	--Input Source \
+	--Output Target \
+	--Module esmodule \
+	--Target esnext \
+	--Exclude "node_modules,.d.ts,/test/,/Configuration/" \
+	--Define "__DEV__=$On" \
+	--Define "__INCREMENT__=\"$Increment\""
