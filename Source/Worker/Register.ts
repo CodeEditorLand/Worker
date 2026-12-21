@@ -107,8 +107,6 @@ void ((): void => {
 	}
 
 	{
-		const RegisteredKey = "WorkerRegistered";
-
 		let UpdateCheckInFlight = false;
 
 		/** Runs one guarded `Registration.update()`, logs `updatefound` and swallows `update()` failures. */
@@ -273,7 +271,7 @@ void ((): void => {
 					);
 
 				// Always mark as registered once we have a working registration
-				sessionStorage.setItem(RegisteredKey, "true");
+				sessionStorage.setItem("WorkerRegistered", "true");
 
 				// Periodically check for updates (once per session)
 				const UpdateRegistration =

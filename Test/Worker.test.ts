@@ -29,9 +29,7 @@ class FakeCache {
 	failPut = false;
 
 	async match(Request: any): Promise<Response | undefined> {
-		const Key = typeof Request === "string" ? Request : Request.url;
-
-		const Found = this.entries.get(Key);
+		const Found = this.entries.get(typeof Request === "string" ? Request : Request.url);
 
 		return Found ? Found.clone() : undefined;
 	}
@@ -39,9 +37,7 @@ class FakeCache {
 	async put(Request: any, Response: Response): Promise<void> {
 		if (this.failPut) throw new Error("put failed");
 
-		const Key = typeof Request === "string" ? Request : Request.url;
-
-		this.entries.set(Key, Response.clone());
+		this.entries.set(typeof Request === "string" ? Request : Request.url, Response.clone());
 	}
 
 	async addAll(URLs: string[]): Promise<void> {
@@ -201,9 +197,7 @@ describe("Worker lifecycle", () => {
 
 		await Promise.all(Waits);
 
-		const Core = Harness.caches.stores.get("Core-test")!;
-
-		expect(Core.addAllCalls).toEqual([[]]);
+		expect(Harness.caches.stores.get("Core-test")!.addAllCalls).toEqual([[]]);
 
 		expect(Harness.self.skipWaiting).toHaveBeenCalledTimes(1);
 	});
@@ -313,15 +307,11 @@ describe("Worker fetch routes", () => {
 
 		Harness.listeners.fetch!(Event);
 
-		const Response_ = await Event.respondWith.mock.calls[0]![0];
-
-		expect(await Response_.text()).toBe("shell");
+		expect(await (await Event.respondWith.mock.calls[0]![0]).text()).toBe("shell");
 
 		await Promise.all(Waits);
 
-		const Cache = Harness.caches.stores.get("Core-test")!;
-
-		expect(await (await Cache.match(Request))!.text()).toBe("shell");
+		expect(await (await Harness.caches.stores.get("Core-test")!.match(Request))!.text()).toBe("shell");
 	});
 
 	it("falls back to the core cache when navigation network fails", async () => {
@@ -329,9 +319,7 @@ describe("Worker fetch routes", () => {
 
 		const Request = MakeRequest("https://app.test/", { mode: "navigate" });
 
-		const Core = await Harness.caches.open("Core-test");
-
-		await Core.put(Request, new Response("cached shell"));
+		await (await Harness.caches.open("Core-test")).put(Request, new Response("cached shell"));
 
 		Harness.fetch.mockRejectedValueOnce(new Error("offline"));
 
@@ -339,9 +327,7 @@ describe("Worker fetch routes", () => {
 
 		Harness.listeners.fetch!(Event);
 
-		const Response_ = await Event.respondWith.mock.calls[0]![0];
-
-		expect(await Response_.text()).toBe("cached shell");
+		expect(await (await Event.respondWith.mock.calls[0]![0]).text()).toBe("cached shell");
 	});
 
 	it("returns 503 when navigation network and cache both fail", async () => {
@@ -375,9 +361,7 @@ describe("Worker fetch routes", () => {
 
 		Harness.listeners.fetch!(Event);
 
-		const Response_ = await Event.respondWith.mock.calls[0]![0];
-
-		expect(Response_.status).toBe(503);
+		expect((await Event.respondWith.mock.calls[0]![0]).status).toBe(503);
 	});
 
 	it("serves Skip=Intercept from the asset cache first", async () => {
@@ -387,17 +371,13 @@ describe("Worker fetch routes", () => {
 			"https://app.test/Static/Application/a.css?Skip=Intercept",
 		);
 
-		const Asset = await Harness.caches.open("Asset-test");
-
-		await Asset.put(Request, new Response("cached asset"));
+		await (await Harness.caches.open("Asset-test")).put(Request, new Response("cached asset"));
 
 		const { Event } = MakeEvent(Request);
 
 		Harness.listeners.fetch!(Event);
 
-		const Response_ = await Event.respondWith.mock.calls[0]![0];
-
-		expect(await Response_.text()).toBe("cached asset");
+		expect(await (await Event.respondWith.mock.calls[0]![0]).text()).toBe("cached asset");
 
 		expect(Harness.fetch).not.toHaveBeenCalled();
 	});
@@ -415,13 +395,9 @@ describe("Worker fetch routes", () => {
 
 		Harness.listeners.fetch!(Event);
 
-		const Response_ = await Event.respondWith.mock.calls[0]![0];
+		expect(await (await Event.respondWith.mock.calls[0]![0]).text()).toBe("fresh asset");
 
-		expect(await Response_.text()).toBe("fresh asset");
-
-		const Asset = Harness.caches.stores.get("Asset-test")!;
-
-		expect(await (await Asset.match(Request))!.text()).toBe("fresh asset");
+		expect(await (await Harness.caches.stores.get("Asset-test")!.match(Request))!.text()).toBe("fresh asset");
 	});
 
 	it("returns 500 when Skip=Intercept network fetch throws", async () => {
@@ -437,9 +413,7 @@ describe("Worker fetch routes", () => {
 
 		Harness.listeners.fetch!(Event);
 
-		const Response_ = await Event.respondWith.mock.calls[0]![0];
-
-		expect(Response_.status).toBe(500);
+		expect((await Event.respondWith.mock.calls[0]![0]).status).toBe(500);
 	});
 
 	it("returns 503 when Skip=Intercept cache and network both fail", async () => {
@@ -457,9 +431,7 @@ describe("Worker fetch routes", () => {
 
 		Harness.listeners.fetch!(Event);
 
-		const Response_ = await Event.respondWith.mock.calls[0]![0];
-
-		expect(Response_.status).toBe(503);
+		expect((await Event.respondWith.mock.calls[0]![0]).status).toBe(503);
 	});
 
 	it("answers Application CSS with a cached JS module shim", async () => {
@@ -487,9 +459,7 @@ describe("Worker fetch routes", () => {
 
 		expect(Harness.fetch).not.toHaveBeenCalled();
 
-		const Asset = Harness.caches.stores.get("Asset-test")!;
-
-		expect(await (await Asset.match(Request))!.text()).toContain(
+		expect(await (await Harness.caches.stores.get("Asset-test")!.match(Request))!.text()).toContain(
 			"_LOAD_CSS_WORKER",
 		);
 
@@ -497,9 +467,7 @@ describe("Worker fetch routes", () => {
 
 		Harness.listeners.fetch!(Second.Event);
 
-		const Cached = await Second.Event.respondWith.mock.calls[0]![0];
-
-		expect(await Cached.text()).toContain("_LOAD_CSS_WORKER");
+		expect(await (await Second.Event.respondWith.mock.calls[0]![0]).text()).toContain("_LOAD_CSS_WORKER");
 	});
 
 	it("returns 500 when the CSS shim cannot be cached", async () => {
@@ -509,9 +477,7 @@ describe("Worker fetch routes", () => {
 			"https://app.test/Static/Application/theme.css",
 		);
 
-		const Asset = await Harness.caches.open("Asset-test");
-
-		Asset.failPut = true;
+		(await Harness.caches.open("Asset-test")).failPut = true;
 
 		const { Event } = MakeEvent(Request);
 
@@ -539,21 +505,15 @@ describe("Worker fetch routes", () => {
 
 		Harness.listeners.fetch!(First.Event);
 
-		const Response_ = await First.Event.respondWith.mock.calls[0]![0];
+		expect(await (await First.Event.respondWith.mock.calls[0]![0]).text()).toBe("bundle");
 
-		expect(await Response_.text()).toBe("bundle");
-
-		const Asset = Harness.caches.stores.get("Asset-test")!;
-
-		expect(await (await Asset.match(Request))!.text()).toBe("bundle");
+		expect(await (await Harness.caches.stores.get("Asset-test")!.match(Request))!.text()).toBe("bundle");
 
 		const Second = MakeEvent(Request);
 
 		Harness.listeners.fetch!(Second.Event);
 
-		const Cached = await Second.Event.respondWith.mock.calls[0]![0];
-
-		expect(await Cached.text()).toBe("bundle");
+		expect(await (await Second.Event.respondWith.mock.calls[0]![0]).text()).toBe("bundle");
 
 		expect(Harness.fetch).toHaveBeenCalledTimes(1);
 	});
@@ -571,9 +531,7 @@ describe("Worker fetch routes", () => {
 
 		Harness.listeners.fetch!(Event);
 
-		const Response_ = await Event.respondWith.mock.calls[0]![0];
-
-		expect(Response_.status).toBe(503);
+		expect((await Event.respondWith.mock.calls[0]![0]).status).toBe(503);
 	});
 
 	it("returns 503 when an Application asset cache and network both fail", async () => {
@@ -591,17 +549,13 @@ describe("Worker fetch routes", () => {
 
 		Harness.listeners.fetch!(Event);
 
-		const Response_ = await Event.respondWith.mock.calls[0]![0];
-
-		expect(Response_.status).toBe(503);
+		expect((await Event.respondWith.mock.calls[0]![0]).status).toBe(503);
 	});
 
 	it("lets unrelated requests pass through", async () => {
 		const Harness = await LoadWorker();
 
-		const Request = MakeRequest("https://app.test/other/path.txt");
-
-		const { Event } = MakeEvent(Request);
+		const { Event } = MakeEvent(MakeRequest("https://app.test/other/path.txt"));
 
 		Harness.listeners.fetch!(Event);
 

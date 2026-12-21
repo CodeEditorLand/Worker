@@ -108,9 +108,7 @@ async function LoadBridge(
 }
 
 function ParseSpan(Init: any): any {
-	const Body = JSON.parse(Init.body);
-
-	return Body.resourceSpans[0].scopeSpans[0].spans[0];
+	return JSON.parse(Init.body).resourceSpans[0].scopeSpans[0].spans[0];
 }
 
 afterEach(() => {
@@ -131,15 +129,13 @@ describe("Worker telemetry bridge (development)", () => {
 
 		vi.stubGlobal("fetch", Fetch);
 
-		const Bridge = await LoadBridge({
+		(await LoadBridge({
 			Capture: "true",
 
 			Emit: "true",
 
 			Pipe: "http://127.0.0.1:9999/",
-		});
-
-		Bridge.CaptureSpan("worker:error", 1, 2, [
+		})).CaptureSpan("worker:error", 1, 2, [
 			["key", "value"],
 
 			["count", "3"],
@@ -183,13 +179,9 @@ describe("Worker telemetry bridge (development)", () => {
 
 		vi.stubGlobal("fetch", Fetch);
 
-		const Bridge = await LoadBridge({});
+		(await LoadBridge({})).CaptureSpan("worker:install", 0, 0, []);
 
-		Bridge.CaptureSpan("worker:install", 0, 0, []);
-
-		const Span = ParseSpan(Fetch.mock.calls[0]![1]);
-
-		expect(Span.status).toEqual({ code: 1 });
+		expect(ParseSpan(Fetch.mock.calls[0]![1]).status).toEqual({ code: 1 });
 
 		expect(Fetch.mock.calls[0]![0]).toBe("http://127.0.0.1:4318/v1/traces");
 	});
@@ -199,9 +191,7 @@ describe("Worker telemetry bridge (development)", () => {
 
 		vi.stubGlobal("fetch", Fetch);
 
-		const Bridge = await LoadBridge({});
-
-		Bridge.CaptureEvent("land:worker:install", {
+		(await LoadBridge({})).CaptureEvent("land:worker:install", {
 			count: 2,
 
 			increment: "test",
@@ -253,9 +243,7 @@ describe("Worker telemetry bridge (development)", () => {
 
 		vi.stubGlobal("self", { location: { pathname: "/Worker.js" } });
 
-		const Bridge = await LoadBridge({});
-
-		Bridge.Initialize();
+		(await LoadBridge({})).Initialize();
 
 		const Span = ParseSpan(Fetch.mock.calls[0]![1]);
 
@@ -273,13 +261,9 @@ describe("Worker telemetry bridge (development)", () => {
 
 		vi.stubGlobal("self", undefined);
 
-		const Bridge = await LoadBridge({});
+		(await LoadBridge({})).Initialize();
 
-		Bridge.Initialize();
-
-		const Span = ParseSpan(Fetch.mock.calls[0]![1]);
-
-		expect(Span.attributes).toEqual([
+		expect(ParseSpan(Fetch.mock.calls[0]![1]).attributes).toEqual([
 			{ key: "scope", value: { stringValue: "unknown" } },
 		]);
 	});

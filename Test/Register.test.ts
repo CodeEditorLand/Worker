@@ -31,11 +31,9 @@ type Deferred<T = void> = {
 function MakeDeferred<T = void>(): Deferred<T> {
 	let Resolve!: (Value: T | PromiseLike<T>) => void;
 
-	const Promise_ = new Promise<T>((Resolve_) => {
+	return { promise: new Promise<T>((Resolve_) => {
 		Resolve = Resolve_;
-	});
-
-	return { promise: Promise_, resolve: Resolve };
+	}), resolve: Resolve };
 }
 
 async function Flush(): Promise<void> {
@@ -269,9 +267,7 @@ describe("Register bootstrap", () => {
 
 		expect(Harness.register).not.toHaveBeenCalled();
 
-		const Handler = Harness.document.addEventListener.mock.calls[0]![1];
-
-		Handler();
+		Harness.document.addEventListener.mock.calls[0]![1]();
 
 		await Flush();
 
@@ -279,11 +275,9 @@ describe("Register bootstrap", () => {
 	});
 
 	it("does not mark the session when registration fails", async () => {
-		const Register = vi.fn(async () => {
+		const Harness = await LoadRegister({ register: vi.fn(async () => {
 			throw new Error("registration failed");
-		});
-
-		const Harness = await LoadRegister({ register: Register });
+		}) });
 
 		await Flush();
 
