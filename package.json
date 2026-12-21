@@ -19,8 +19,8 @@
 	"license": "SEE LICENSE IN LICENSE",
 	"private": false,
 	"scripts": {
-		"Run": "bash Source/Run.sh",
-		"prepublishOnly": "bash Source/prepublishOnly.sh",
+		"Run": "sh Source/Run.sh",
+		"prepublishOnly": "sh Source/prepublishOnly.sh",
 		"test": "vitest --run",
 		"type-check": "tsc --noEmit -p tsconfig.check.json"
 	},
