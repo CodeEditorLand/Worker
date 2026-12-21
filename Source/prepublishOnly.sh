@@ -8,10 +8,22 @@ set -e
 # `Source/Configuration/ESBuild/Worker.ts`); Rest folds them into the emitted
 # JavaScript as literals, so the tree no longer carries bare identifiers.
 
-RestBinary="${RestBinary:-../../Target/debug/Rest}"
+RestBinary="${RestBinary:-}"
 
-if [ ! -x "$RestBinary" ]; then
-	printf 'no executable at %s (cargo build -p Rest)\n' "$RestBinary" >&2
+if [ -z "$RestBinary" ]; then
+	Candidate="$(command -v Rest 2>/dev/null || true)"
+
+	if [ -n "$Candidate" ] && [ -f "$Candidate" ]; then
+		RestBinary="Rest"
+	elif [ -x ../../Target/debug/Rest ]; then
+		RestBinary="../../Target/debug/Rest"
+	elif [ -x ../../Target/release/Rest ]; then
+		RestBinary="../../Target/release/Rest"
+	fi
+fi
+
+if [ -z "$RestBinary" ] || ! command -v "$RestBinary" >/dev/null 2>&1; then
+	printf 'no Rest executable found (cargo build -p Rest, or set RestBinary)\n' >&2
 
 	exit 1
 fi
