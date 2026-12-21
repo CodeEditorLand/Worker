@@ -11,6 +11,7 @@
  * - `CheckForUpdate` is invoked once per page load from `Control` and refuses to run concurrently (`UpdateCheckInFlight`); it attaches its `updatefound` listener before calling `Registration.update()`.
  * - `MUST NOT` reload more than once: when the page is neither initially nor newly controlled it sets `sessionStorage.WorkerReload`, then navigates to `/` or reloads; a second pass logs and continues without the worker.
  * - Refuses to run when `navigator.serviceWorker` is absent (warn and return).
+ * - Refuses to register on non-HTTP(S) origins (`tauri://`, `file://`), where `serviceWorker.register()` rejects the script URL protocol; warns in dev and returns.
  *
  * ## Limits
  *
@@ -88,6 +89,19 @@ const WarnLog = __DEV__
 void ((): void => {
 	if (!("serviceWorker" in navigator)) {
 		__DEV__ && WarnLog("Service Worker API not supported.");
+
+		return;
+	}
+
+	// Service Worker registration requires an HTTP(S) origin: the app shell
+	// runs on `tauri://` (or `file://`), where `serviceWorker.register()` throws
+	// because the script URL protocol is neither HTTP nor HTTPS. Skip the
+	// registration there instead of logging a registration failure.
+	if (location.protocol !== "http:" && location.protocol !== "https:") {
+		__DEV__ &&
+			WarnLog(
+				`Service Worker registration skipped on ${location.protocol}`,
+			);
 
 		return;
 	}
