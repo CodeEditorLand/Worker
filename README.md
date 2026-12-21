@@ -374,8 +374,7 @@ graph TB
 | Policy       | `Source/Worker/Policy.ts`                             | Creates the `WorkerApplication` `Trusted Types` policy; `createScriptURL` accepts only `^\/[^\\:]+\.(js                                                         | mjs)(\?.*)?$`. |
 | CSS Loader   | `Source/Worker/CSS/Load.ts`                           | `window._LOAD_CSS_WORKER`: appends `?Skip=Intercept`, dedupes by `link[href]`, creates the `<link>` and removes it on error.                                    |
 | Telemetry    | `Source/Telemetry/Bridge.ts`                          | `CaptureEvent` and `CaptureSpan` → OTLP `/v1/traces`, `Initialize()` stamps install and registers the error listener.                                           |
-| ESBuild      | `Source/Configuration/ESBuild/Worker.ts`, `Target.ts` | `On` flag, `drop: ["debugger", "console"]` and `treeShaking` in production, `__DEV__`/`__INCREMENT__` defines.                                                  |
-| Build Script | `Source/prepublishOnly.sh`                            | Production build; uses `ESBuild` because `Rest` lacks `--define`.                                                                                               |
+| Build Script | `Source/prepublishOnly.sh`, `Source/Run.sh`            | `Rest Compile` with `--Define` for `__DEV__`/`__INCREMENT__`; `Run.sh` wraps `prepublishOnly.sh`.                                                               |
 | Test         | `Test/Telemetry.test.ts`, `vitest.config.ts`          | Vitest suite with `__DEV__=false` and `__INCREMENT__="test"`.                                                                                                   |
 
 ---
@@ -384,18 +383,17 @@ graph TB
 
 ```text
 Worker/
-├── Configuration/                  # ESBuild outputs
 ├── Documentation/
 │   ├── GitHub/                     # README.md, Architecture.md, DeepDive.md
 │   └── Rust/
 ├── Source/
-│   ├── Configuration/ESBuild/      # Worker.ts, Target.ts
 │   ├── Telemetry/Bridge.ts
 │   ├── Worker/
 │   │   ├── CSS/Load.ts
 │   │   ├── Policy.ts
 │   │   └── Register.ts
 │   ├── Worker.ts
+│   ├── Run.sh                      # Dev-loop wrapper for prepublishOnly.sh
 │   └── prepublishOnly.sh
 ├── Test/                           # Telemetry.test.ts
 ├── vitest.config.ts
@@ -424,7 +422,7 @@ CSS-as-`JavaScript` shims the workbench imports.
 | **Sky** 🌌      | Registers the worker from `window._WORKER` (default `/Worker.js`), loads `Worker/CSS/Load.js` before the application, and provides the `WorkerApplication` policy. |
 | **Wind** 🍃     | Its preload and workbench bundles are served through the `/Static/Application/*` cache; their requests are the ones intercepted.                                   |
 | **Mountain** ⛰️ | Serves navigation responses from `BASE_REMOTE` and receives the dev-only telemetry when the `Pipe` endpoint points at it.                                          |
-| **Rest** 🌊     | Bundles the worker entry; `prepublishOnly.sh` deliberately uses `ESBuild` because `Rest` lacks `--define`.                                                         |
+| **Rest** 🌊     | Compiles the worker entry with `Rest Compile`; `prepublishOnly.sh` passes `__DEV__`/`__INCREMENT__` as `--Define`.                                                |
 | **Tauri** ⚙️    | Hosts the WebView where the page and the worker run; `BASE_REMOTE` is a query parameter or `self.location.origin`.                                                 |
 
 ---
@@ -464,20 +462,20 @@ suite exercises the production shape of the telemetry bridge.
 
 | Script                    | Description                                                               |
 | ------------------------- | ------------------------------------------------------------------------- |
-| `pnpm run prepublishOnly` | Production build: `ESBuild` compile with `drop: console` and tree-shaking |
+| `pnpm run prepublishOnly` | Production build: `Rest Compile` with `__DEV__`/`__INCREMENT__` defines  |
 | `pnpm run test`           | `vitest --run` over `Test/**/*.test.ts`                                   |
 | `pnpm run type-check`     | `tsc --noEmit -p tsconfig.json`                                           |
 
 ### Build Constants ⚙️
 
-`__DEV__` and `__INCREMENT__` are injected by `ESBuild`'s `define` at build time
-(`Source/Configuration/ESBuild/Target.ts`) - no runtime config parsing for
+`__DEV__` and `__INCREMENT__` are injected by `Rest Compile`'s `--Define` at
+build time (`Source/prepublishOnly.sh`) - no runtime config parsing for
 either. `BASE_REMOTE` is resolved at runtime in `Source/Worker.ts`:
 
 | Constant        | Source                                                                                  | Description                                                |
 | --------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `__DEV__`       | `ESBuild` `define`; `true` unless `Worker.ts`'s `On` (dev/`TAURI_ENV_DEBUG`) is `false` | Toggle verbose logging and the telemetry import            |
-| `__INCREMENT__` | `ESBuild` `define`; a `ulid()` prefixed with `DEVELOPMENT-`/`PRODUCTION-` (or `"test"`) | Cache key suffix for cut-over                              |
+| `__DEV__`       | `Rest Compile` `--Define`; `true` unless `Worker.ts`'s `On` (dev/`TAURI_ENV_DEBUG`) is `false` | Toggle verbose logging and the telemetry import            |
+| `__INCREMENT__` | `Rest Compile` `--Define`; a `ulid()` prefixed with `DEVELOPMENT-`/`PRODUCTION-` (or `"test"`) | Cache key suffix for cut-over                              |
 | `BASE_REMOTE`   | Runtime: `BASE_REMOTE` query parameter or `self.location.origin`                        | Remote base URL used for logging and message-origin checks |
 
 Telemetry is additionally shaped by `import.meta.env` keys read in
@@ -497,8 +495,7 @@ These keys come from `.env.Land.Telemetry` (`Pipe`, `Emit`, `Capture`, `Trace`,
 
 | Package                | Version   | Purpose                                                 |
 | ---------------------- | --------- | ------------------------------------------------------- |
-| `deepmerge-ts`         | `8.0.2`   | Typed merge of `ESBuild` `BuildOptions`                 |
-| `@playform/build`      | `0.3.6`   | Build entry resolution                                  |
+| `@codeeditorland/rest` | `0.0.1`   | `Rest Compile` compiler and shared build pipeline       |
 | `@types/serviceworker` | `0.0.211` | `ServiceWorkerGlobalScope` type definitions             |
 | `@types/trusted-types` | `2.0.7`   | `TrustedTypePolicyFactory` and `TrustedScriptURL` types |
 | `ulid`                 | `3.0.2`   | Build-increment identifier                              |
@@ -542,7 +539,7 @@ Worker is designed to be compatible with:
 | **Sky** 🌌      | Registers the worker from `window._WORKER`, loads the CSS loader early, and supplies the `WorkerApplication` policy. |
 | **Wind** 🍃     | Serves the preload and workbench bundles through `/Static/Application/*` and the navigation handler.                 |
 | **Mountain** ⛰️ | Provides the navigation responses at `BASE_REMOTE`.                                                                  |
-| **Rest** 🌊     | Bundles the worker; the publish script uses `ESBuild` directly because `Rest` lacks `--define`.                      |
+| **Rest** 🌊     | Compiles the worker; `prepublishOnly.sh` uses `Rest Compile` with `--Define` for `__DEV__`/`__INCREMENT__`.                        |
 | **Tauri** ⚙️    | Hosts the WebView; `BASE_REMOTE` falls back to `self.location.origin`.                                               |
 | **Browsers** 🧭 | Requires the `Service Worker`, `Cache Storage` and (optionally) `Trusted Types` APIs.                                |
 

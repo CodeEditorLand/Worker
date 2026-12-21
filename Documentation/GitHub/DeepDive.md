@@ -285,8 +285,6 @@ Worker/
 │   ├── Worker.js                 # Main Service Worker implementation
 │   ├── Load.js                   # Client-side CSS loading coordination
 │   └── Register.js               # Service Worker registration & update management
-├── Configuration/
-│   └── ESBuild/                  # Build configuration for optimized output
 └── Documentation/
     └── GitHub/
         └── DeepDive.md          # This comprehensive technical guide

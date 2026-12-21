@@ -86,14 +86,14 @@ graph TB
 
 | Attribute    | Value                                  |
 | ------------ | -------------------------------------- |
-| Language     | `TypeScript` (compiled via `ESBuild`)  |
+| Language     | `TypeScript` (compiled via `Rest`)    |
 | Runtime      | `ServiceWorker` API (browser built-in) |
 | Dependencies | None (zero runtime deps)               |
 | Consumed by  | `Sky` (registered at startup)          |
 
 ```mermaid
 graph LR
-    ATTR["Worker attributes"]:::main --> LANG["TypeScript via ESBuild"]:::item
+    ATTR["Worker attributes"]:::main --> LANG["TypeScript via Rest"]:::item
     ATTR --> RT["ServiceWorker API"]:::item
     ATTR --> DEP["Zero runtime deps"]:::item
     ATTR --> CONS["Sky at startup"]:::item

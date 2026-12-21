@@ -12,6 +12,6 @@
 		"composite": true
 	},
 	"exclude": ["Target", "node_modules"],
-	"extends": "@playform/build/tsconfig.json",
+	"extends": "./tsconfig.base.json",
 	"include": ["Source", "@types/serviceworker"]
 }
