@@ -35,6 +35,7 @@ function MakeDeferred<T = void>(): Deferred<T> {
 		promise: new Promise<T>((Resolve_) => {
 			Resolve = Resolve_;
 		}),
+
 		resolve: Resolve,
 	};
 }

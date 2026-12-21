@@ -41,6 +41,7 @@ class FakeCache {
 
 		this.entries.set(
 			typeof Request === "string" ? Request : Request.url,
+
 			Response.clone(),
 		);
 	}

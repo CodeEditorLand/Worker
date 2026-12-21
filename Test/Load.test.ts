@@ -41,6 +41,7 @@ async function LoadCSS(): Promise<{
 
 		const Value = Selector.slice(Prefix.length, -Suffix.length).replace(
 			/\\(.)/g,
+
 			"$1",
 		);
 
