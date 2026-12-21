@@ -1,8 +1,12 @@
 var __defProp = Object.defineProperty;
-var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
+
+var __name = (target, value) => __defProp(target, "name", { configurable: true, value });
+
 const On = (await import("./Worker.js")).On;
+
 var Target_default = /* @__PURE__ */ __name(async (Current) => (await import("deepmerge-ts")).deepmerge(
   (await import("./Worker.js")).default,
+
   {
     define: {
       __DEV__: On ? "true" : "false",
@@ -17,8 +21,10 @@ var Target_default = /* @__PURE__ */ __name(async (Current) => (await import("de
     treeShaking: !On
   }
 ), "default");
+
 export {
   On,
   Target_default as default
 };
+
 //# sourceMappingURL=Target.js.map
