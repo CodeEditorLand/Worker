@@ -86,7 +86,7 @@ graph TB
 
 | Attribute    | Value                                  |
 | ------------ | -------------------------------------- |
-| Language     | `TypeScript` (compiled via `Rest`)    |
+| Language     | `TypeScript` (compiled via `Rest`)     |
 | Runtime      | `ServiceWorker` API (browser built-in) |
 | Dependencies | None (zero runtime deps)               |
 | Consumed by  | `Sky` (registered at startup)          |
