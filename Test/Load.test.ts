@@ -39,7 +39,10 @@ async function LoadCSS(): Promise<{
 		if (!Selector.startsWith(Prefix) || !Selector.endsWith(Suffix))
 			return null;
 
-		const Value = Selector.slice(Prefix.length, -Suffix.length).replace(/\\(.)/g, "$1");
+		const Value = Selector.slice(Prefix.length, -Suffix.length).replace(
+			/\\(.)/g,
+			"$1",
+		);
 
 		return Links.find((Link) => Link.href === Value) ?? null;
 	});

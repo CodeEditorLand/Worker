@@ -111,8 +111,11 @@ describe("Worker product-plane boundary", () => {
 
 		for (const File of Files) {
 			const Code = ((Text: string): string => {
-	return Text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-})(fs.readFileSync(File, "utf8"));
+				return Text.replace(/\/\*[\s\S]*?\*\//g, "").replace(
+					/^\s*\/\/.*$/gm,
+					"",
+				);
+			})(fs.readFileSync(File, "utf8"));
 
 			for (const Token of Forbidden) {
 				if (Code.includes(Token)) {
@@ -125,13 +128,15 @@ describe("Worker product-plane boundary", () => {
 	});
 
 	it("no research keys or local classification ledger files", () => {
-		expect([
-			...Walk(path.join(Root, "Source"), [""]),
+		expect(
+			[
+				...Walk(path.join(Root, "Source"), [""]),
 
-			...Walk(path.join(Root, "Configuration"), [""]),
-		].filter((File) =>
-			ForbiddenFiles.includes(path.basename(File)),
-		).map(Relative)).toEqual([]);
+				...Walk(path.join(Root, "Configuration"), [""]),
+			]
+				.filter((File) => ForbiddenFiles.includes(path.basename(File)))
+				.map(Relative),
+		).toEqual([]);
 	});
 
 	it("package.json declares no research, keys or Water dependency", () => {
@@ -143,16 +148,22 @@ describe("Worker product-plane boundary", () => {
 			devDependencies?: Record<string, string>;
 		};
 
-		expect([
-			...Object.keys(Manifest.dependencies ?? {}),
+		expect(
+			[
+				...Object.keys(Manifest.dependencies ?? {}),
 
-			...Object.keys(Manifest.devDependencies ?? {}),
-		].filter((Name) =>
-			/(^|[/-])(research|keys|water)([/-]|$)|ResearchKeys/i.test(Name),
-		)).toEqual([]);
+				...Object.keys(Manifest.devDependencies ?? {}),
+			].filter((Name) =>
+				/(^|[/-])(research|keys|water)([/-]|$)|ResearchKeys/i.test(
+					Name,
+				),
+			),
+		).toEqual([]);
 	});
 
 	it("README declares the product plane", () => {
-		expect(fs.readFileSync(path.join(Root, "README.md"), "utf8")).toContain("Product plane");
+		expect(fs.readFileSync(path.join(Root, "README.md"), "utf8")).toContain(
+			"Product plane",
+		);
 	});
 });

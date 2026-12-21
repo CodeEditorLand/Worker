@@ -129,13 +129,15 @@ describe("Worker telemetry bridge (development)", () => {
 
 		vi.stubGlobal("fetch", Fetch);
 
-		(await LoadBridge({
-			Capture: "true",
+		(
+			await LoadBridge({
+				Capture: "true",
 
-			Emit: "true",
+				Emit: "true",
 
-			Pipe: "http://127.0.0.1:9999/",
-		})).CaptureSpan("worker:error", 1, 2, [
+				Pipe: "http://127.0.0.1:9999/",
+			})
+		).CaptureSpan("worker:error", 1, 2, [
 			["key", "value"],
 
 			["count", "3"],

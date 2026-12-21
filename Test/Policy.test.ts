@@ -85,13 +85,15 @@ describe("WorkerApplication policy", () => {
 	});
 
 	it("rejects non-root-relative and non-JavaScript URLs with TypeError", async () => {
-		const Policy = (await LoadPolicy({
-			createPolicy: (Name: string, Rules: any) => ({
-				createScriptURL: Rules.createScriptURL,
+		const Policy = (
+			await LoadPolicy({
+				createPolicy: (Name: string, Rules: any) => ({
+					createScriptURL: Rules.createScriptURL,
 
-				name: Name,
-			}),
-		}))._POLICY_WORKER.WorkerApplication;
+					name: Name,
+				}),
+			})
+		)._POLICY_WORKER.WorkerApplication;
 
 		for (const URL of [
 			"https://evil.test/Worker.js",
@@ -158,8 +160,14 @@ describe("WorkerApplication policy", () => {
 	});
 
 	it("swallows other createPolicy failures", async () => {
-		expect((await LoadPolicy({ createPolicy: vi.fn(() => {
-			throw new Error("policy creation failed");
-		}) }))._POLICY_WORKER.WorkerApplication).toBeUndefined();
+		expect(
+			(
+				await LoadPolicy({
+					createPolicy: vi.fn(() => {
+						throw new Error("policy creation failed");
+					}),
+				})
+			)._POLICY_WORKER.WorkerApplication,
+		).toBeUndefined();
 	});
 });

@@ -309,7 +309,9 @@ self.addEventListener("fetch", (Event) => {
 								}
 
 								try {
-									await (await caches.open(CACHE_CORE)).put(Request, _Response.clone());
+									await (
+										await caches.open(CACHE_CORE)
+									).put(Request, _Response.clone());
 								} catch (_Error) {
 									// Missing/closed cache, quota error or a rejected
 									// put must warn and degrade, never throw from the
