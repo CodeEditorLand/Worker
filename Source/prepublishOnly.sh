@@ -42,22 +42,13 @@ else
 	Increment="PRODUCTION-${Increment}"
 fi
 
-# Stage 1: build-time configuration modules (`Source/Configuration/**` ->
-# `Configuration/`).
-"$RestBinary" Compile \
-	--Input Source/Configuration \
-	--Output Configuration \
-	--Module esmodule \
-	--Target esnext \
-	--Exclude "node_modules,.d.ts"
-
-# Stage 2: production sources (`Source/**` -> `Target/`), minus the
-# configuration tree compiled above.
+# Worker has no build-time configuration tree: `Source/**` is the whole
+# input, compiled to `Target/` with the `__DEV__` / `__INCREMENT__` defines.
 "$RestBinary" Compile \
 	--Input Source \
 	--Output Target \
 	--Module esmodule \
 	--Target esnext \
-	--Exclude "node_modules,.d.ts,/test/,/Configuration/" \
+	--Exclude "node_modules,.d.ts,/test/" \
 	--Define "__DEV__=$On" \
 	--Define "__INCREMENT__=\"$Increment\""
