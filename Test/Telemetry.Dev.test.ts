@@ -14,45 +14,82 @@
  *
  * ## Limits
  *
- * - Compiles `Source/Telemetry/Bridge.ts` with esbuild and imports it as a data URL so the development branch can run while `vitest.config.ts` keeps `__DEV__=false` for the production suite.
+ * - Compiles `Source/Telemetry/Bridge.ts` with the Rest compiler into a temporary directory with `__DEV__=true` and imports the emitted module so the development branch can run while `vitest.config.ts` keeps `__DEV__=false` for the production suite.
  * - Does not perform a real HTTP request; `fetch` is stubbed.
  */
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { transform } from "esbuild";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 const Root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const BridgeSource = path.join(Root, "Source/Telemetry/Bridge.ts");
+
+const RestBinary = path.resolve(Root, "../../Target/debug/Rest");
+
+const Temporary: string[] = [];
 
 let Counter = 0;
 
 async function LoadBridge(
 	Env: Record<string, string | undefined> = {},
 ): Promise<any> {
-	const Source = fs.readFileSync(BridgeSource, "utf8");
+	const Directory = fs.mkdtempSync(path.join(os.tmpdir(), "worker-telemetry-"));
 
-	const { code } = await transform(Source, {
-		define: {
-			__DEV__: "true",
+	Temporary.push(Directory);
 
-			"import.meta.env": JSON.stringify(Env),
+	const Input = path.join(Directory, "Input");
+
+	const Output = path.join(Directory, "Output");
+
+	fs.mkdirSync(path.join(Input, "Telemetry"), { recursive: true });
+
+	fs.copyFileSync(BridgeSource, path.join(Input, "Telemetry/Bridge.ts"));
+
+	execFileSync(
+		RestBinary,
+		[
+			"Compile",
+			"--Input",
+			Input,
+			"--Output",
+			Output,
+			"--Module",
+			"esmodule",
+			"--Target",
+			"esnext",
+			"--Define",
+			"__DEV__=true",
+		],
+		{
+			env: {
+				...process.env,
+
+				// No store fold rules: a variant rule would fold `__DEV__`
+				// before this test's `--Define` reaches the module.
+				LAND_STORE: path.join(Directory, "Absent.redb"),
+			},
+
+			stdio: "pipe",
 		},
+	);
 
-		format: "esm",
+	const Compiled = path.join(Output, "Telemetry/Bridge.js");
 
-		loader: "ts",
+	// The bridge reads `import.meta.env[Key]` dynamically, which a Rest
+	// `--Define import.meta.env.Key` rule cannot fold; inject this case's
+	// environment before the module's first read.
+	fs.writeFileSync(
+		Compiled,
+		`import.meta.env = ${JSON.stringify(Env)};\n${fs.readFileSync(Compiled, "utf8")}`,
+	);
 
-		target: "es2022",
-	});
-
-	const URL = `data:text/javascript;base64,${Buffer.from(`${code}\n// ${++Counter}`).toString("base64")}`;
-
-	return await import(URL);
+	return await import(`${pathToFileURL(Compiled).href}?${++Counter}`);
 }
 
 function ParseSpan(Init: any): any {
@@ -65,6 +102,12 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 
 	vi.restoreAllMocks();
+});
+
+afterAll(() => {
+	for (const Directory of Temporary) {
+		fs.rmSync(Directory, { force: true, recursive: true });
+	}
 });
 
 describe("Worker telemetry bridge (development)", () => {
@@ -158,9 +201,9 @@ describe("Worker telemetry bridge (development)", () => {
 		expect(Span.startTimeUnixNano).toBe(Span.endTimeUnixNano);
 
 		expect(Span.attributes).toEqual([
-			{ key: "increment", value: { stringValue: "test" } },
-
 			{ key: "count", value: { stringValue: "2" } },
+
+			{ key: "increment", value: { stringValue: "test" } },
 
 			{ key: "ok", value: { stringValue: "true" } },
 		]);
