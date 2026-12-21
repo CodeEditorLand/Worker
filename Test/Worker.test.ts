@@ -85,6 +85,7 @@ class FakeCaches {
 
 function MakeRequest(
 	URLString: string,
+
 	Options: Record<string, unknown> = {},
 ): any {
 	return {
