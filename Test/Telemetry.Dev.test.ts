@@ -39,7 +39,9 @@ let Counter = 0;
 async function LoadBridge(
 	Env: Record<string, string | undefined> = {},
 ): Promise<any> {
-	const Directory = fs.mkdtempSync(path.join(os.tmpdir(), "worker-telemetry-"));
+	const Directory = fs.mkdtempSync(
+		path.join(os.tmpdir(), "worker-telemetry-"),
+	);
 
 	Temporary.push(Directory);
 
@@ -53,19 +55,31 @@ async function LoadBridge(
 
 	execFileSync(
 		RestBinary,
+
 		[
 			"Compile",
+
 			"--Input",
+
 			Input,
+
 			"--Output",
+
 			Output,
+
 			"--Module",
+
 			"esmodule",
+
 			"--Target",
+
 			"esnext",
+
 			"--Define",
+
 			"__DEV__=true",
 		],
+
 		{
 			env: {
 				...process.env,
@@ -86,6 +100,7 @@ async function LoadBridge(
 	// environment before the module's first read.
 	fs.writeFileSync(
 		Compiled,
+
 		`import.meta.env = ${JSON.stringify(Env)};\n${fs.readFileSync(Compiled, "utf8")}`,
 	);
 
