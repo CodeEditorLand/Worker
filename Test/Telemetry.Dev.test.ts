@@ -19,9 +19,13 @@
  */
 
 import { execFileSync } from "node:child_process";
+
 import fs from "node:fs";
+
 import os from "node:os";
+
 import path from "node:path";
+
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
@@ -32,7 +36,9 @@ const BridgeSource = path.join(Root, "Source/Telemetry/Bridge.ts");
 
 const RestBinary = path.resolve(
 	Root,
+
 	"../../Target/debug",
+
 	process.platform === "win32" ? "Rest.exe" : "Rest",
 );
 
@@ -43,6 +49,7 @@ let Counter = 0;
 async function LoadBridge(
 	Env: Record<string, string | undefined> = {},
 ): Promise<any> {
+
 	const Directory = fs.mkdtempSync(
 		path.join(os.tmpdir(), "worker-telemetry-"),
 	);
@@ -112,6 +119,7 @@ async function LoadBridge(
 }
 
 function ParseSpan(Init: any): any {
+
 	return JSON.parse(Init.body).resourceSpans[0].scopeSpans[0].spans[0];
 }
 

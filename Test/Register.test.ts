@@ -23,12 +23,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 type Deferred<T = void> = {
+
 	promise: Promise<T>;
 
 	resolve: (Value: T | PromiseLike<T>) => void;
 };
 
 function MakeDeferred<T = void>(): Deferred<T> {
+
 	let Resolve!: (Value: T | PromiseLike<T>) => void;
 
 	return {
@@ -41,10 +43,12 @@ function MakeDeferred<T = void>(): Deferred<T> {
 }
 
 async function Flush(): Promise<void> {
+
 	await new Promise((Resolve) => setTimeout(Resolve, 0));
 }
 
 interface LoadOptions {
+
 	readyState?: string;
 
 	controller?: boolean;
@@ -73,6 +77,7 @@ interface LoadOptions {
 }
 
 async function LoadRegister(Options: LoadOptions = {}): Promise<{
+
 	window: any;
 
 	document: any;
@@ -87,6 +92,7 @@ async function LoadRegister(Options: LoadOptions = {}): Promise<{
 
 	getRegistration: ReturnType<typeof vi.fn>;
 }> {
+
 	const Session = new Map<string, string>(
 		Object.entries(Options.session ?? {}),
 	);
@@ -147,13 +153,14 @@ async function LoadRegister(Options: LoadOptions = {}): Promise<{
 	};
 
 	const Window = {
-		__TAURI_INTERNALS__: Options.tauri ? {} : undefined,
-
 		_POLICY_WORKER: Options.policy
 			? { WorkerApplication: Options.policy }
+
 			: undefined,
 
 		_WORKER: Options.workerPath ?? "/Worker.js",
+
+		__TAURI_INTERNALS__: Options.tauri ? {} : undefined,
 
 		location: Location,
 
