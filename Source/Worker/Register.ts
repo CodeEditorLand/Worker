@@ -12,6 +12,7 @@
  * - `MUST NOT` reload more than once: when the page is neither initially nor newly controlled it sets `sessionStorage.WorkerReload`, then navigates to `/` or reloads; a second pass logs and continues without the worker.
  * - Refuses to run when `navigator.serviceWorker` is absent (warn and return).
  * - Refuses to register on non-HTTP(S) origins (`tauri://`, `file://`), where `serviceWorker.register()` rejects the script URL protocol; warns in dev and returns.
+ * - Refuses to register inside a Tauri webview (`__TAURI_INTERNALS__` / `__TAURI__`), including the HTTP `LandDevURL` dev server: the desktop app's assets are local/embedded and a worker's CacheStorage serves stale modules after edits or upgrades. Any registration and CacheStorage entries left from an earlier build are unregistered and deleted before returning.
  *
  * ## Limits
  *
@@ -102,6 +103,45 @@ void ((): void => {
 			WarnLog(
 				`Service Worker registration skipped on ${location.protocol}`,
 			);
+
+		return;
+	}
+
+	// Tauri webviews (the desktop app, whether the bundled `tauri://` shell or
+	// the HTTP `LandDevURL` dev server) already load local/embedded assets; a
+	// service worker adds nothing and its CacheStorage serves stale modules
+	// after edits or upgrades. Unregister any registration left from an
+	// earlier build and drop its caches before returning.
+	const Tauri = window as unknown as {
+		__TAURI_INTERNALS__?: unknown;
+		__TAURI__?: unknown;
+	};
+
+	if (Tauri.__TAURI_INTERNALS__ || Tauri.__TAURI__) {
+		__DEV__ && WarnLog("Service Worker registration skipped in Tauri");
+
+		void (async (): Promise<void> => {
+			try {
+				const Registrations =
+					await navigator.serviceWorker.getRegistrations();
+
+				await Promise.all(
+					Registrations.map((Registration) =>
+						Registration.unregister(),
+					),
+				);
+
+				if (typeof caches !== "undefined") {
+					const Keys = await caches.keys();
+
+					await Promise.all(
+						Keys.map((Key) => caches.delete(Key)),
+					);
+				}
+			} catch (Error) {
+				__DEV__ && WarnLog("Service Worker cleanup failed", Error);
+			}
+		})();
 
 		return;
 	}
