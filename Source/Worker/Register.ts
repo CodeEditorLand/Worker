@@ -123,19 +123,14 @@ void ((): void => {
 
 		void (async (): Promise<void> => {
 			try {
-				const Registrations =
-					await navigator.serviceWorker.getRegistrations();
-
 				await Promise.all(
-					Registrations.map((Registration) =>
+					(await navigator.serviceWorker.getRegistrations()).map((Registration) =>
 						Registration.unregister(),
 					),
 				);
 
 				if (typeof caches !== "undefined") {
-					const Keys = await caches.keys();
-
-					await Promise.all(Keys.map((Key) => caches.delete(Key)));
+					await Promise.all((await caches.keys()).map((Key) => caches.delete(Key)));
 				}
 			} catch (Error) {
 				__DEV__ && WarnLog("Service Worker cleanup failed", Error);
