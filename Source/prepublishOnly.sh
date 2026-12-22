@@ -3,10 +3,9 @@ set -e
 
 # Worker is compiled by Rest: the OXC compiler, not esbuild.
 #
-# The `__DEV__` / `__INCREMENT__` defines this Element's service worker reads
-# are passed as `--Define` values (`ResolveDefines` vocabulary); Rest folds
-# them into the emitted JavaScript as literals, so the tree no longer carries
-# bare identifiers.
+# The `__DEV__` define is passed as a `--Define` value; Rest Compile folds it
+# and the implicit `__INCREMENT__` from `Common::Build::Increment` into the
+# emitted JavaScript as literals, so the tree carries no bare identifiers.
 
 RestBinary="${RestBinary:-}"
 
@@ -38,19 +37,13 @@ if [ "${NODE_ENV:-}" != "production" ] || [ "${TAURI_ENV_DEBUG:-}" = "true" ]; t
 	On=true
 fi
 
-# Cache busting: the canonical `__INCREMENT__` shape (prefix, supplied digest
-# or fallback) lives in Wind's Configuration/Increment.js. Rest Watch passes
-# the Rest-tree digest as `Increment`; direct turbo/Tauri builds pass nothing
-# and the CLI falls back to a fresh development stamp.
-Increment="$(node "$(dirname "$0")/../../Wind/Source/Configuration/Increment.CLI.js")"
-
 # Worker has no build-time configuration tree: `Source/**` is the whole
-# input, compiled to `Target/` with the `__DEV__` / `__INCREMENT__` defines.
+# input, compiled to `Target/` with the `__DEV__` define; Rest Compile adds
+# the canonical `__INCREMENT__` provider value.
 "$RestBinary" Compile \
 	--Input Source \
 	--Output Target \
 	--Module esmodule \
 	--Target esnext \
 	--Exclude "node_modules,.d.ts,/test/" \
-	--Define "__DEV__=$On" \
-	--Define "__INCREMENT__=\"$Increment\""
+	--Define "__DEV__=$On"
