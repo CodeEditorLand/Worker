@@ -3,9 +3,11 @@
 # =============================================================================
 
 # Build output
+.turbo/
+/Target.dev.*/
+/Target.next.*/
 /Target/
 Cargo.lock
-.turbo/
 
 # Rust formatter backup files
 *.rs.bk
