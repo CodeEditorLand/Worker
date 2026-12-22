@@ -30,7 +30,11 @@ const Root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const BridgeSource = path.join(Root, "Source/Telemetry/Bridge.ts");
 
-const RestBinary = path.resolve(Root, "../../Target/debug/Rest");
+const RestBinary = path.resolve(
+	Root,
+	"../../Target/debug",
+	process.platform === "win32" ? "Rest.exe" : "Rest",
+);
 
 const Temporary: string[] = [];
 

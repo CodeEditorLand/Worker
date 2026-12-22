@@ -17,8 +17,12 @@ if [ -z "$RestBinary" ]; then
 		RestBinary="Rest"
 	elif [ -x ../../Target/debug/Rest ]; then
 		RestBinary="../../Target/debug/Rest"
+	elif [ -x ../../Target/debug/Rest.exe ]; then
+		RestBinary="../../Target/debug/Rest.exe"
 	elif [ -x ../../Target/release/Rest ]; then
 		RestBinary="../../Target/release/Rest"
+	elif [ -x ../../Target/release/Rest.exe ]; then
+		RestBinary="../../Target/release/Rest.exe"
 	fi
 fi
 
@@ -30,16 +34,16 @@ fi
 
 On=false
 
-if [ "${NODE_ENV:-}" = "development" ] || [ "${TAURI_ENV_DEBUG:-}" = "true" ]; then
+if [ "${NODE_ENV:-}" != "production" ] || [ "${TAURI_ENV_DEBUG:-}" = "true" ]; then
 	On=true
 fi
 
 Increment="${Increment:-Unversioned}"
 
-if [ "$On" = "true" ]; then
-	Increment="DEVELOPMENT-${Increment}"
-else
+if [ "${NODE_ENV:-}" = "production" ]; then
 	Increment="PRODUCTION-${Increment}"
+else
+	Increment="DEVELOPMENT-${Increment}"
 fi
 
 # Worker has no build-time configuration tree: `Source/**` is the whole

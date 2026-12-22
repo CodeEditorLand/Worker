@@ -76,7 +76,11 @@ function Walk(Dir: string, Extensions: string[]): string[] {
 
 	const Out: string[] = [];
 
-	for (const Entry of fs.readdirSync(Dir, { withFileTypes: true })) {
+	for (const Entry of fs
+		.readdirSync(Dir, { withFileTypes: true })
+		.sort((Left, Right) =>
+			Left.name < Right.name ? -1 : Left.name > Right.name ? 1 : 0,
+		)) {
 		if (Entry.name === "node_modules" || Entry.name === "Target") continue;
 
 		const Full = path.join(Dir, Entry.name);
@@ -94,7 +98,7 @@ function Walk(Dir: string, Extensions: string[]): string[] {
 }
 
 function Relative(File: string): string {
-	return path.relative(Root, File);
+	return path.relative(Root, File).replace(/\\/g, "/");
 }
 
 describe("Worker product-plane boundary", () => {
