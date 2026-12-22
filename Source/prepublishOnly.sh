@@ -38,19 +38,11 @@ if [ "${NODE_ENV:-}" != "production" ] || [ "${TAURI_ENV_DEBUG:-}" = "true" ]; t
 	On=true
 fi
 
-# Cache busting: the increment names the service worker's caches and is
-# baked into `/Worker.js`, so it must change for every new build. Rest Watch
-# passes the Rest-tree digest; direct turbo/Tauri builds pass nothing, and
-# the old `Unversioned` fallback kept the same CacheStorage across rebuilds.
-if [ -z "${Increment:-}" ]; then
-	Increment="$(date -u +%Y%m%d%H%M%S)"
-fi
-
-if [ "${NODE_ENV:-}" = "production" ]; then
-	Increment="PRODUCTION-${Increment}"
-else
-	Increment="DEVELOPMENT-${Increment}"
-fi
+# Cache busting: the canonical `__INCREMENT__` shape (prefix, supplied digest
+# or fallback) lives in Wind's Configuration/Increment.js. Rest Watch passes
+# the Rest-tree digest as `Increment`; direct turbo/Tauri builds pass nothing
+# and the CLI falls back to a fresh development stamp.
+Increment="$(node "$(dirname "$0")/../../Wind/Source/Configuration/Increment.CLI.js")"
 
 # Worker has no build-time configuration tree: `Source/**` is the whole
 # input, compiled to `Target/` with the `__DEV__` / `__INCREMENT__` defines.
