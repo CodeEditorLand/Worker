@@ -85,6 +85,11 @@ own thread, outlives the page, and does four jobs:
 Everything that is not one of those paths - non-`GET` requests, the worker
 script itself, and unknown URLs - passes through untouched.
 
+Worker keeps the browser-based Land workbench fast and resilient. The shell
+opens from cache when the network is down, static assets load from cache, and
+stylesheet imports work from `JavaScript` modules. A new deployment switches to
+its own cache cleanly.
+
 **Worker is engineered to:**
 
 - **Never delay a navigation.** The `CACHE_CORE` put runs inside
@@ -104,50 +109,66 @@ script itself, and unknown URLs - passes through untouched.
 
 ## Key Features 💧
 
-**`Core` Cache (`CACHE_CORE`)** - Network-first strategy for navigation requests
-under the `/` scope. Falls back to cache when the network is unavailable, and
-answers a plain-text `503` when neither succeeds. The install-time precache list
-(`CORE_PRECACHE`) is intentionally empty: the entry document is reached through
-the navigation handler rather than an explicit precached asset, and under
-`Vite`/`Astro` the `Worker/*.js` scripts are inlined into a hashed chunk so the
-old standalone precache paths no longer exist on disk.
+- **`Core` Cache (`CACHE_CORE`).**
 
-**`Asset` Cache (`CACHE_ASSET`)** - Cache-first strategy for static resources
-under `/Static/Application/*`. Stores `JavaScript`, CSS, images, fonts, and the
-dynamically produced `JavaScript` shims for CSS imports with version-aware cache
-keys tied to the build increment.
+    Network-first strategy for navigation requests under the `/` scope. It falls
+    back to cache when the network is unavailable, and answers a plain-text
+    `503` when neither succeeds. The install-time precache list
+    (`CORE_PRECACHE`) is intentionally empty. The entry document is reached
+    through the navigation handler rather than an explicit precached asset.
+    Under `Vite`/`Astro` the `Worker/*.js` scripts are inlined into a hashed
+    chunk, so the old standalone precache paths no longer exist on disk.
 
-**Dynamic CSS Loading Pipeline** - Two-pass interception that transforms
-`import './styles.css'` into a `<link rel="stylesheet">` tag without infinite
-loops. Pass 1 answers `/Static/Application/*.css` with a `JavaScript` shim
-calling `window._LOAD_CSS_WORKER`; pass 2 sees `?Skip=Intercept` and serves the
-real CSS from cache.
+- **`Asset` Cache (`CACHE_ASSET`).**
 
-**Trusted Types Integration** - CSP-compatible `Trusted Types` enforcement
-through a dedicated `WorkerApplication` policy. `Service Worker` script URLs are
-validated against `^\/[^\\:]+\.(js|mjs)(\?.*)?$` before being passed to
-`navigator.serviceWorker.register`, preventing DOM XSS via an injected worker
-path.
+    Cache-first strategy for static resources under `/Static/Application/*`.
+    Stores `JavaScript`, CSS, images, fonts, and the dynamically produced
+    `JavaScript` shims for CSS imports. Cache keys are version-aware and tied to
+    the build increment.
 
-**Scope `/` Registration** - `Register.ts` registers at `scope: "/"` with
-`type: "module"`. The entry document is served at `/`, so a worker scoped to
-`/Application` never took control (`navigator.serviceWorker.controller` stayed
-`null` and nothing intercepted the workbench's requests).
+- **Dynamic CSS Loading Pipeline.**
 
-**Update Detection and Reload Guard** - `WorkerRegistered` marks the session as
-registered, `WorkerReload` in `sessionStorage` guards against a reload loop, and
-updates are detected through the `updatefound` event rather than the resolved
-value of `registration.update()` (which always resolves to the registration).
+    Two-pass interception transforms `import './styles.css'` into a
+    `<link rel="stylesheet">` tag without infinite loops. Pass 1 answers
+    `/Static/Application/*.css` with a `JavaScript` shim calling
+    `window._LOAD_CSS_WORKER`. Pass 2 sees `?Skip=Intercept` and serves the real
+    CSS from cache.
 
-**Increment-Aware Cache Keys** - `Core-${INCREMENT}` and `Asset-${INCREMENT}`
-enable clean cut-over on new deployments; activation deletes every other cache
-and `self.clients.claim()` takes control of open pages.
+- **Trusted Types Integration.**
 
-**Dev-Only Telemetry Bridge** - `OTLP` telemetry (`/v1/traces`) from inside the
-`Service Worker` context. Uses the `fetch` API directly (no `Node.js` HTTP, no
-CDN-loaded SDKs - service workers cannot load scripts post-install) with
-build-baked endpoints from `import.meta.env`. `PostHog` is decommissioned;
-`CaptureEvent` and `CaptureSpan` are no-ops in production.
+    CSP-compatible `Trusted Types` enforcement through a dedicated
+    `WorkerApplication` policy. `Service Worker` script URLs are validated
+    against `^\/[^\\:]+\.(js|mjs)(\?.*)?$` before being passed to
+    `navigator.serviceWorker.register`, preventing DOM XSS via an injected
+    worker path.
+
+- **Scope `/` Registration.**
+
+    `Register.ts` registers at `scope: "/"` with `type: "module"`. The entry
+    document is served at `/`, so a worker scoped to `/Application` never took
+    control (`navigator.serviceWorker.controller` stayed `null` and nothing
+    intercepted the workbench's requests).
+
+- **Update Detection and Reload Guard.**
+
+    `WorkerRegistered` marks the session as registered, `WorkerReload` in
+    `sessionStorage` guards against a reload loop, and updates are detected
+    through the `updatefound` event rather than the resolved value of
+    `registration.update()` (which always resolves to the registration).
+
+- **Increment-Aware Cache Keys.**
+
+    `Core-${INCREMENT}` and `Asset-${INCREMENT}` enable clean cut-over on new
+    deployments. Activation deletes every other cache and `self.clients.claim()`
+    takes control of open pages.
+
+- **Dev-Only Telemetry Bridge.**
+
+    `OTLP` telemetry (`/v1/traces`) from inside the `Service Worker` context. It
+    uses the `fetch` API directly (no `Node.js` HTTP, no CDN-loaded SDKs -
+    service workers cannot load scripts post-install) with build-baked endpoints
+    from `import.meta.env`. `PostHog` is decommissioned; `CaptureEvent` and
+    `CaptureSpan` are no-ops in production.
 
 ```mermaid
 graph TB
