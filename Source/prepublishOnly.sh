@@ -38,7 +38,13 @@ if [ "${NODE_ENV:-}" != "production" ] || [ "${TAURI_ENV_DEBUG:-}" = "true" ]; t
 	On=true
 fi
 
-Increment="${Increment:-Unversioned}"
+# Cache busting: the increment names the service worker's caches and is
+# baked into `/Worker.js`, so it must change for every new build. Rest Watch
+# passes the Rest-tree digest; direct turbo/Tauri builds pass nothing, and
+# the old `Unversioned` fallback kept the same CacheStorage across rebuilds.
+if [ -z "${Increment:-}" ]; then
+	Increment="$(date -u +%Y%m%d%H%M%S)"
+fi
 
 if [ "${NODE_ENV:-}" = "production" ]; then
 	Increment="PRODUCTION-${Increment}"

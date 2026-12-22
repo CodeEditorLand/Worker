@@ -12,7 +12,7 @@
  * - `MUST NOT` reload more than once: when the page is neither initially nor newly controlled it sets `sessionStorage.WorkerReload`, then navigates to `/` or reloads; a second pass logs and continues without the worker.
  * - Refuses to run when `navigator.serviceWorker` is absent (warn and return).
  * - Refuses to register on non-HTTP(S) origins (`tauri://`, `file://`), where `serviceWorker.register()` rejects the script URL protocol; warns in dev and returns.
- * - Refuses to register inside a Tauri webview (`__TAURI_INTERNALS__` / `__TAURI__`), including the HTTP `LandDevURL` dev server: the desktop app's assets are local/embedded and a worker's CacheStorage serves stale modules after edits or upgrades. Any registration and CacheStorage entries left from an earlier build are unregistered and deleted before returning.
+ * - Registers inside Tauri HTTP(S) webviews (`LandDevURL`, `http://localhost`, `http://tauri.localhost`): the worker caches the workbench assets for that origin, and the `__INCREMENT__` cache name changes whenever the build does, so a rebuild installs a new worker and deletes the previous caches.
  *
  * ## Limits
  *
@@ -98,46 +98,14 @@ void ((): void => {
 	// runs on `tauri://` (or `file://`), where `serviceWorker.register()` throws
 	// because the script URL protocol is neither HTTP nor HTTPS. Skip the
 	// registration there instead of logging a registration failure.
-	if (location.protocol !== "http:" && location.protocol !== "https:") {
+	if (
+		window.location.protocol !== "http:" &&
+		window.location.protocol !== "https:"
+	) {
 		__DEV__ &&
 			WarnLog(
-				`Service Worker registration skipped on ${location.protocol}`,
+				`Service Worker registration skipped on ${window.location.protocol}`,
 			);
-
-		return;
-	}
-
-	// Tauri webviews (the desktop app, whether the bundled `tauri://` shell or
-	// the HTTP `LandDevURL` dev server) already load local/embedded assets; a
-	// service worker adds nothing and its CacheStorage serves stale modules
-	// after edits or upgrades. Unregister any registration left from an
-	// earlier build and drop its caches before returning.
-	const Tauri = window as unknown as {
-		__TAURI_INTERNALS__?: unknown;
-
-		__TAURI__?: unknown;
-	};
-
-	if (Tauri.__TAURI_INTERNALS__ || Tauri.__TAURI__) {
-		__DEV__ && WarnLog("Service Worker registration skipped in Tauri");
-
-		void (async (): Promise<void> => {
-			try {
-				await Promise.all(
-					(await navigator.serviceWorker.getRegistrations()).map(
-						(Registration) => Registration.unregister(),
-					),
-				);
-
-				if (typeof caches !== "undefined") {
-					await Promise.all(
-						(await caches.keys()).map((Key) => caches.delete(Key)),
-					);
-				}
-			} catch (Error) {
-				__DEV__ && WarnLog("Service Worker cleanup failed", Error);
-			}
-		})();
 
 		return;
 	}

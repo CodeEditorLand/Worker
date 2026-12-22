@@ -66,6 +66,10 @@ interface LoadOptions {
 	getRegistration?: ReturnType<typeof vi.fn>;
 
 	withServiceWorker?: boolean;
+
+	protocol?: string;
+
+	tauri?: boolean;
 }
 
 async function LoadRegister(Options: LoadOptions = {}): Promise<{
@@ -104,6 +108,8 @@ async function LoadRegister(Options: LoadOptions = {}): Promise<{
 	const Location = {
 		pathname: Options.pathname ?? "/",
 
+		protocol: Options.protocol ?? "http:",
+
 		reload: vi.fn(),
 
 		replace: vi.fn(),
@@ -141,6 +147,8 @@ async function LoadRegister(Options: LoadOptions = {}): Promise<{
 	};
 
 	const Window = {
+		__TAURI_INTERNALS__: Options.tauri ? {} : undefined,
+
 		_POLICY_WORKER: Options.policy
 			? { WorkerApplication: Options.policy }
 			: undefined,
@@ -258,6 +266,30 @@ describe("Register bootstrap", () => {
 		await expect(
 			LoadRegister({ withServiceWorker: false }),
 		).resolves.toBeDefined();
+	});
+
+	it("registers on an HTTP(S) origin inside a Tauri webview", async () => {
+		const Harness = await LoadRegister({ tauri: true });
+
+		await Flush();
+
+		expect(Harness.register).toHaveBeenCalledWith("/Worker.js", {
+			scope: "/",
+
+			type: "module",
+		});
+
+		expect(Harness.session.get("WorkerRegistered")).toBe("true");
+	});
+
+	it("refuses to register on a non-HTTP(S) origin", async () => {
+		const Harness = await LoadRegister({ protocol: "tauri:" });
+
+		await Flush();
+
+		expect(Harness.register).not.toHaveBeenCalled();
+
+		expect(Harness.session.get("WorkerRegistered")).toBeUndefined();
 	});
 
 	it("defers registration until DOMContentLoaded while the document is loading", async () => {
