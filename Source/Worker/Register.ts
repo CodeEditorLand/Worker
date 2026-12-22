@@ -114,6 +114,7 @@ void ((): void => {
 	// earlier build and drop its caches before returning.
 	const Tauri = window as unknown as {
 		__TAURI_INTERNALS__?: unknown;
+
 		__TAURI__?: unknown;
 	};
 
@@ -134,9 +135,7 @@ void ((): void => {
 				if (typeof caches !== "undefined") {
 					const Keys = await caches.keys();
 
-					await Promise.all(
-						Keys.map((Key) => caches.delete(Key)),
-					);
+					await Promise.all(Keys.map((Key) => caches.delete(Key)));
 				}
 			} catch (Error) {
 				__DEV__ && WarnLog("Service Worker cleanup failed", Error);
