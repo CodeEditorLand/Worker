@@ -374,8 +374,8 @@ graph TB
 
 **Connection paths:**
 
-| Path                       | Protocol / Mechanism                                                    | Use Case                                        |
-| -------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
+| Path                        | Protocol / Mechanism                                                    | Use Case                                        |
+| --------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
 | Page 📄 → `Register`        | `navigator.serviceWorker.register(URL, { scope: "/", type: "module" })` | Install and activate the worker                 |
 | `Register` 🍩 → `Policy`    | `trustedTypes.createPolicy("WorkerApplication")`                        | `createScriptURL` allowlist for the worker path |
 | `Worker` 🍩 → Network       | `fetch(Request)`                                                        | Navigation and cache misses                     |
@@ -388,15 +388,15 @@ graph TB
 
 ## Key Components 🧩
 
-| Component    | Path                                         | Description                                                                                                                                                                      |
-| ------------ | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Worker Entry | `Source/Worker.ts`                           | `install`, `activate` and `fetch` handlers; `CACHE_CORE`/`CACHE_ASSET`; `CORE_PRECACHE` (empty); `BASE_REMOTE`; `__DEV__`-gated logging; lazy telemetry import.                  |
-| Register     | `Source/Worker/Register.ts`                  | Registers at `scope: "/"` with `type: "module"`; `WorkerRegistered`; `WorkerReload` reload guard; `updatefound`-based update check; policy lookup.                               |
+| Component    | Path                                         | Description                                                                                                                                                     |
+| ------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Worker Entry | `Source/Worker.ts`                           | `install`, `activate` and `fetch` handlers; `CACHE_CORE`/`CACHE_ASSET`; `CORE_PRECACHE` (empty); `BASE_REMOTE`; `__DEV__`-gated logging; lazy telemetry import. |
+| Register     | `Source/Worker/Register.ts`                  | Registers at `scope: "/"` with `type: "module"`; `WorkerRegistered`; `WorkerReload` reload guard; `updatefound`-based update check; policy lookup.              |
 | Policy       | `Source/Worker/Policy.ts`                    | Creates the `WorkerApplication` `Trusted Types` policy; `createScriptURL` accepts only `^\/[^\\:]+\.(js                                                         | mjs)(\?.*)?$`. |
-| CSS Loader   | `Source/Worker/CSS/Load.ts`                  | `window._LOAD_CSS_WORKER`: appends `?Skip=Intercept`, dedupes by `link[href]`, creates the `<link>` and removes it on error.                                                     |
-| Telemetry    | `Source/Telemetry/Bridge.ts`                 | `CaptureEvent` and `CaptureSpan` → OTLP `/v1/traces`, `Initialize()` stamps install and registers the error listener.                                                            |
-| Build Script | `Source/prepublishOnly.sh`, `Source/Run.sh`  | `Rest Compile` with `--Define` for `__DEV__`/`__INCREMENT__`; `Run.sh` wraps `prepublishOnly.sh`.                                                                                |
-| Test         | `Test/Telemetry.test.ts`, `vitest.config.ts` | Vitest suite with `__DEV__=false` and `__INCREMENT__="test"`.                                                                                                                    |
+| CSS Loader   | `Source/Worker/CSS/Load.ts`                  | `window._LOAD_CSS_WORKER`: appends `?Skip=Intercept`, dedupes by `link[href]`, creates the `<link>` and removes it on error.                                    |
+| Telemetry    | `Source/Telemetry/Bridge.ts`                 | `CaptureEvent` and `CaptureSpan` → OTLP `/v1/traces`, `Initialize()` stamps install and registers the error listener.                                           |
+| Build Script | `Source/prepublishOnly.sh`, `Source/Run.sh`  | `Rest Compile` with `--Define` for `__DEV__`/`__INCREMENT__`; `Run.sh` wraps `prepublishOnly.sh`.                                                               |
+| Test         | `Test/Telemetry.test.ts`, `vitest.config.ts` | Vitest suite with `__DEV__=false` and `__INCREMENT__="test"`.                                                                                                   |
 
 ---
 
@@ -440,10 +440,10 @@ CSS-as-`JavaScript` shims the workbench imports.
 
 | Consumer        | How Worker is Used                                                                                                                                                 |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Sky** 🌌       | Registers the worker from `window._WORKER` (default `/Worker.js`), loads `Worker/CSS/Load.js` before the application, and provides the `WorkerApplication` policy. |
-| **Wind** 🍃      | Its preload and workbench bundles are served through the `/Static/Application/*` cache; their requests are the ones intercepted.                                   |
+| **Sky** 🌌      | Registers the worker from `window._WORKER` (default `/Worker.js`), loads `Worker/CSS/Load.js` before the application, and provides the `WorkerApplication` policy. |
+| **Wind** 🍃     | Its preload and workbench bundles are served through the `/Static/Application/*` cache; their requests are the ones intercepted.                                   |
 | **Mountain** ⛰️ | Serves navigation responses from `BASE_REMOTE` and receives the dev-only telemetry when the `Pipe` endpoint points at it.                                          |
-| **Rest** 🌊      | Compiles the worker entry with `Rest Compile`; `prepublishOnly.sh` passes `__DEV__`/`__INCREMENT__` as `--Define`.                                                 |
+| **Rest** 🌊     | Compiles the worker entry with `Rest Compile`; `prepublishOnly.sh` passes `__DEV__`/`__INCREMENT__` as `--Define`.                                                 |
 | **Tauri** ⚙️    | Hosts the WebView where the page and the worker run; `BASE_REMOTE` is a query parameter or `self.location.origin`.                                                 |
 
 ---
@@ -557,12 +557,12 @@ Worker is designed to be compatible with:
 
 | Target          | Integration                                                                                                          |
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Sky** 🌌       | Registers the worker from `window._WORKER`, loads the CSS loader early, and supplies the `WorkerApplication` policy. |
-| **Wind** 🍃      | Serves the preload and workbench bundles through `/Static/Application/*` and the navigation handler.                 |
+| **Sky** 🌌      | Registers the worker from `window._WORKER`, loads the CSS loader early, and supplies the `WorkerApplication` policy. |
+| **Wind** 🍃     | Serves the preload and workbench bundles through `/Static/Application/*` and the navigation handler.                 |
 | **Mountain** ⛰️ | Provides the navigation responses at `BASE_REMOTE`.                                                                  |
-| **Rest** 🌊      | Compiles the worker; `prepublishOnly.sh` uses `Rest Compile` with `--Define` for `__DEV__`/`__INCREMENT__`.          |
+| **Rest** 🌊     | Compiles the worker; `prepublishOnly.sh` uses `Rest Compile` with `--Define` for `__DEV__`/`__INCREMENT__`.          |
 | **Tauri** ⚙️    | Hosts the WebView; `BASE_REMOTE` falls back to `self.location.origin`.                                               |
-| **Browsers** 🧭  | Requires the `Service Worker`, `Cache Storage` and (optionally) `Trusted Types` APIs.                                |
+| **Browsers** 🧭 | Requires the `Service Worker`, `Cache Storage` and (optionally) `Trusted Types` APIs.                                |
 
 ---
 

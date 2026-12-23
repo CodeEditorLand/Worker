@@ -49,7 +49,6 @@ let Counter = 0;
 async function LoadBridge(
 	Env: Record<string, string | undefined> = {},
 ): Promise<any> {
-
 	const Directory = fs.mkdtempSync(
 		path.join(os.tmpdir(), "worker-telemetry-"),
 	);
@@ -119,7 +118,6 @@ async function LoadBridge(
 }
 
 function ParseSpan(Init: any): any {
-
 	return JSON.parse(Init.body).resourceSpans[0].scopeSpans[0].spans[0];
 }
 
