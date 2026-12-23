@@ -4,4 +4,5 @@
 
 export const DIALECT = "worker.task@0.1|worker,telemetry";
 
-export const EXPORTS = "worker|worker.task|worker.task|clock|worker;telemetry|worker.telemetry|worker.telemetry|clock|worker-telemetry";
+export const EXPORTS =
+	"worker|worker.task|worker.task|clock|worker;telemetry|worker.telemetry|worker.telemetry|clock|worker-telemetry";
