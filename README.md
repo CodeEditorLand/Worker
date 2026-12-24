@@ -1,10 +1,3 @@
-# **Worker**
-
-**Plane / Owner** - Product plane, owner `Worker`: consumes observed/classified
-`RouteState` rows and generated contracts; never reads `Research/Keys`, driver
-crates or `Research/` artifacts; boundary audited by `Maintain::Boundary`
-(`MaintainBoundary` / `ElementBoundary` gates).
-
 <table>
 	<tr>
 		<td>
@@ -44,6 +37,14 @@ crates or `Research/` artifacts; boundary audited by `Maintain::Boundary`
 	</tr>
 </table>
 
+# **Worker**
+
+**Plane / Owner** - Product plane, owner `Worker`: the service worker runtime
+for `Land`; it caches navigations and `/Static/Application/*` assets, intercepts
+CSS module imports, and reads no `Research/Keys`, driver crates or `Research/`
+artifacts; boundary audited by `Maintain::Boundary` (`MaintainBoundary` /
+`ElementBoundary` gates) and `Test/Boundary.test.ts`.
+
 The `Service Worker` for `Land` - asset caching, offline support, and dynamic
 CSS loading 🍩
 
@@ -63,17 +64,39 @@ CSS import resolves as `JavaScript` while the real stylesheet still arrives as
 
 ---
 
+## Table of Contents 📑
+
+1. [Overview](#overview)
+2. [Key Features](#key-features)
+3. [Dynamic CSS Loading](#dynamic-css-loading)
+4. [Caching Strategies](#caching-strategies)
+5. [Core Architecture Principles](#core-architecture-principles)
+6. [System Architecture](#system-architecture)
+7. [Key Components](#key-components)
+8. [Project Structure](#project-structure)
+9. [In the Land Project](#in-the-land-project)
+10. [Getting Started](#getting-started)
+11. [Security](#security)
+12. [Compatibility](#compatibility)
+13. [API Reference](#api-reference)
+14. [Related Documentation](#related-documentation)
+15. [License](#license)
+16. [Changelog](#changelog)
+17. [Funding & Acknowledgements](#funding--acknowledgements)
+
+---
+
 ## Overview 📋
 
 **Worker** is the `Service Worker` of the **Land** Code Editor. It runs in its
 own thread, outlives the page, and does four jobs:
 
-- **Cache the shell** - navigation requests are network-first into `CACHE_CORE`;
-  the network response is handed back immediately and the cache write is
-  deferred through `Event.waitUntil`.
+- **Cache the shell** - navigation requests are network-first into
+  `Core-<INCREMENT>`; the network response is handed back immediately and the
+  cache write is deferred through `Event.waitUntil`.
 - **Cache the assets** - `/Static/Application/*` is cache-first into
-  `CACHE_ASSET`, with cache names tagged by the build increment
-  (`Core-${INCREMENT}`, `Asset-${INCREMENT}`) so a new deployment cuts over
+  `Asset-<INCREMENT>`, with cache names tagged by the build increment
+  (`Core-<INCREMENT>`, `Asset-<INCREMENT>`) so a new deployment cuts over
   cleanly.
 - **Resolve CSS imports** - a request for `/Static/Application/*.css` is
   answered with a `JavaScript` module calling `window._LOAD_CSS_WORKER`; the
@@ -92,39 +115,42 @@ its own cache cleanly.
 
 **Worker is engineered to:**
 
-- **Never delay a navigation.** The `CACHE_CORE` put runs inside
+- **Never delay a navigation.** The `Core-<INCREMENT>` put runs inside
   `Event.waitUntil` after the response is returned; a slow or failing cache
   degrades to the network response instead of blocking the paint.
 - **Degrade, never throw.** A missing `caches` API, a quota error or a rejected
   put warns and falls back; every listener catches its own failures.
 - **Treat the increment as the version.** Activation deletes every cache that is
-  not in `CACHE`, and a new increment posts `{ Version: "New" }` to the clients.
-- **Keep telemetry out of production.** `Telemetry/Bridge.ts` is lazy-imported
-  under `__DEV__` and dropped from the production bundle by tree-shaking.
+  not in `CACHE`, claims clients, and posts `{ Version: "New" }` when the
+  increment differs from the last notified version.
+- **Keep telemetry out of production.** `Source/Telemetry/Bridge.ts` is
+  lazy-imported under `__DEV__` and dropped from the production bundle by
+  tree-shaking.
 - **Make the policy fail closed.** When `Trusted Types` is enforced, the
   registration URL goes through `WorkerApplication.createScriptURL`; a missing
-  policy throws instead of falling back to a raw string.
+  policy fails registration instead of falling back to a raw string.
 
 ---
 
 ## Key Features 💧
 
-- **`Core` Cache (`CACHE_CORE`).**
+- **`Core` Cache (`Core-<INCREMENT>`).**
 
     Network-first strategy for navigation requests under the `/` scope. It falls
     back to cache when the network is unavailable, and answers a plain-text
     `503` when neither succeeds. The install-time precache list
-    (`CORE_PRECACHE`) is intentionally empty. The entry document is reached
-    through the navigation handler rather than an explicit precached asset.
-    Under `Vite`/`Astro` the `Worker/*.js` scripts are inlined into a hashed
-    chunk, so the old standalone precache paths no longer exist on disk.
+    (`CORE_PRECACHE`) is intentionally empty: the workbench is reached through
+    the navigation handler (SPA fallback at the scope root) and assets are
+    cached on demand by the fetch handler. `Source/Worker.ts` names this cache
+    `CACHE_CORE` (`Core-<INCREMENT>`).
 
-- **`Asset` Cache (`CACHE_ASSET`).**
+- **`Asset` Cache (`Asset-<INCREMENT>`).**
 
     Cache-first strategy for static resources under `/Static/Application/*`.
     Stores `JavaScript`, CSS, images, fonts, and the dynamically produced
-    `JavaScript` shims for CSS imports. Cache keys are version-aware and tied to
-    the build increment.
+    `JavaScript` shims for CSS imports. The cache name is tied to the build
+    increment. Cache lifetime is tied to the increment: activation deletes every
+    cache not in `CACHE`, with no size- or age-based eviction.
 
 - **Dynamic CSS Loading Pipeline.**
 
@@ -132,22 +158,23 @@ its own cache cleanly.
     `<link rel="stylesheet">` tag without infinite loops. Pass 1 answers
     `/Static/Application/*.css` with a `JavaScript` shim calling
     `window._LOAD_CSS_WORKER`. Pass 2 sees `?Skip=Intercept` and serves the real
-    CSS from cache.
+    CSS cache-first from `Asset-<INCREMENT>`.
 
 - **Trusted Types Integration.**
 
     CSP-compatible `Trusted Types` enforcement through a dedicated
     `WorkerApplication` policy. `Service Worker` script URLs are validated
-    against `^\/[^\\:]+\.(js|mjs)(\?.*)?$` before being passed to
+    against `^\/[^\\:/][^\\:]*\.(js|mjs)(\?.*)?$` before being passed to
     `navigator.serviceWorker.register`, preventing DOM XSS via an injected
-    worker path.
+    worker path. The policy is created by `Source/Worker/Policy.ts` and stored
+    at `window._POLICY_WORKER.WorkerApplication`.
 
 - **Scope `/` Registration.**
 
-    `Register.ts` registers at `scope: "/"` with `type: "module"`. The entry
-    document is served at `/`, so a worker scoped to `/Application` never took
-    control (`navigator.serviceWorker.controller` stayed `null` and nothing
-    intercepted the workbench's requests).
+    `Source/Worker/Register.ts` registers at `scope: "/"` with `type: "module"`.
+    The entry document is served at `/`, so the scope covers the page that
+    registers the worker; a scope below `/` cannot control the workbench's
+    requests.
 
 - **Update Detection and Reload Guard.**
 
@@ -155,28 +182,39 @@ its own cache cleanly.
     `sessionStorage` guards against a reload loop, and updates are detected
     through the `updatefound` event rather than the resolved value of
     `registration.update()` (which always resolves to the registration).
+    `CheckForUpdate` runs once per page load and refuses to run concurrently.
 
 - **Increment-Aware Cache Keys.**
 
-    `Core-${INCREMENT}` and `Asset-${INCREMENT}` enable clean cut-over on new
+    `Core-<INCREMENT>` and `Asset-<INCREMENT>` enable clean cut-over on new
     deployments. Activation deletes every other cache and `self.clients.claim()`
     takes control of open pages.
+
+- **Message Origin Guard.**
+
+    The `message` handler accepts only messages whose origin is
+    `self.location.origin` or `BASE_REMOTE`; any other origin is ignored.
 
 - **Dev-Only Telemetry Bridge.**
 
     `OTLP` telemetry (`/v1/traces`) from inside the `Service Worker` context. It
     uses the `fetch` API directly (no `Node.js` HTTP, no CDN-loaded SDKs -
-    service workers cannot load scripts post-install) with build-baked endpoints
-    from `import.meta.env`. `PostHog` is decommissioned; `CaptureEvent` and
-    `CaptureSpan` are no-ops in production.
+    service workers cannot load scripts post-install) with `Capture`, `Emit` and
+    `Pipe` read once from `import.meta.env`. `Source/Worker.ts` lazy-imports
+    `Source/Telemetry/Bridge.ts` only when `__DEV__` is true; production bundles
+    drop the bridge and `CaptureEvent` and `CaptureSpan` are no-ops. The code
+    defaults `Capture` and `Emit` to enabled unless literally `"false"`; Land's
+    `.env.Land.Telemetry` overlay sets both false, so telemetry stays off unless
+    explicitly opted in. No analytics or tracking.
 
 ```mermaid
 graph TB
-    ROOT["Worker"]:::main --> CORE["CACHE_CORE<br/>network-first"]:::cache
-    ROOT --> ASSET["CACHE_ASSET<br/>cache-first"]:::cache
+    ROOT["Worker"]:::main --> CORE["Core-&lt;INCREMENT&gt;<br/>network-first"]:::cache
+    ROOT --> ASSET["Asset-&lt;INCREMENT&gt;<br/>cache-first"]:::cache
     ROOT --> CSS["Dynamic CSS<br/>two-pass pipeline"]:::worker
     ROOT --> TT["Trusted Types<br/>WorkerApplication"]:::sec
     ROOT --> REG["Register<br/>scope / + updatefound"]:::worker
+    ROOT --> MSG["Message handler<br/>origin guard"]:::worker
     ROOT --> TEL["OTLP<br/>dev-only telemetry"]:::worker
     ROOT --> INC["Increment-aware<br/>cache keys"]:::cache
     classDef main fill:#f0d0ff,stroke:#9b59b6,stroke-width:2px,color:#2c0050;
@@ -187,7 +225,7 @@ graph TB
 
 ---
 
-## Dynamic CSS Loading - Details 🔬
+## Dynamic CSS Loading 🔬
 
 This worker implements a two-pass strategy to handle dynamic CSS imports from
 `JavaScript` modules (e.g., `import './some-styles.css';`) located under
@@ -206,8 +244,8 @@ This worker implements a two-pass strategy to handle dynamic CSS imports from
     window._LOAD_CSS_WORKER("/Static/Application/CodeEditorLand/component.css");
     export default {};
     ```
-    This JS response is cached in `CACHE_ASSET` using the original CSS URL as
-    the key.
+    This JS response is cached in `Asset-<INCREMENT>` using the original CSS URL
+    as the key.
 4. **Browser Executes JS** - The browser executes the module.
    `export default {}` satisfies the `import` statement.
 5. **Client Function Call** - `window._LOAD_CSS_WORKER` is called (defined in
@@ -220,8 +258,9 @@ This worker implements a two-pass strategy to handle dynamic CSS imports from
 7. **Browser Fetches CSS** - The browser initiates a second fetch with
    `?Skip=Intercept`.
 8. **Service Worker Intercept #2** - The worker detects `?Skip=Intercept`,
-   bypasses JS shim production, and serves the actual CSS cache-first, writing a
-   successful network response back to `CACHE_ASSET`.
+   bypasses JS shim production, and serves the actual CSS cache-first from
+   `Asset-<INCREMENT>`, writing a successful network response back to
+   `Asset-<INCREMENT>`.
 9. **Browser Applies Styles** - The browser receives and applies the real CSS
    (`Content-Type: text/css`).
 
@@ -233,7 +272,7 @@ mechanism for loading actual CSS without infinite interception loops.
 sequenceDiagram
     participant App as Main app
     participant SW as Worker
-    participant Cache as CACHE_ASSET
+    participant Cache as Asset-&lt;INCREMENT&gt;
     participant DOM as Browser DOM
     App->>SW: import CSS module
     alt URL lacks ?Skip=Intercept
@@ -274,32 +313,35 @@ sequenceDiagram
 
 `window._WORKER` defaults to `/Worker.js` when it is not a string. `Policy.js`
 must run before `Register.js`: with `Trusted Types` enforced, registration
-requires the `WorkerApplication` policy to exist.
+requires the `WorkerApplication` policy to exist. In `Bundle=true` profiles,
+`Sky` imports `Target/Worker/CSS/Load.js`, `Target/Worker/Policy.js` and
+`Target/Worker/Register.js` as package imports instead of loading the
+`/Worker/*.js` scripts separately.
 
 ---
 
 ## Caching Strategies 📦
 
-| Strategy            | Cache Name    | URL Pattern                                | Behavior                                                                                                     |
-| ------------------- | ------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| **Network-First**   | `CACHE_CORE`  | Navigation (`Request.mode === "navigate"`) | Fetch from network, return immediately, write to cache in `Event.waitUntil`. Fall back to cache, then `503`. |
-| **Cache-First**     | `CACHE_ASSET` | `/Static/Application/*` (CSS, JS, images)  | Serve from cache if available, fetch and cache if missing.                                                   |
-| **CSS Shim**        | `CACHE_ASSET` | `/Static/Application/*.css`                | Answer with a JS module calling `_LOAD_CSS_WORKER`; cache the shim under the CSS URL.                        |
-| **CSS Second Pass** | `CACHE_ASSET` | any URL with `?Skip=Intercept`             | Cache-first for the real stylesheet; write back on a successful network fetch.                               |
-| **Pass-Through**    | -             | Non-`GET`, worker script, everything else  | No `respondWith`; the browser handles the request normally.                                                  |
+| Strategy            | Cache Name          | URL Pattern                                | Behavior                                                                                                     |
+| ------------------- | ------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| **Network-First**   | `Core-<INCREMENT>`  | Navigation (`Request.mode === "navigate"`) | Fetch from network, return immediately, write to cache in `Event.waitUntil`. Fall back to cache, then `503`. |
+| **Cache-First**     | `Asset-<INCREMENT>` | `/Static/Application/*` (CSS, JS, images)  | Serve from cache if available, fetch and cache if missing.                                                   |
+| **CSS Shim**        | `Asset-<INCREMENT>` | `/Static/Application/*.css`                | Answer with a JS module calling `_LOAD_CSS_WORKER`; cache the shim under the CSS URL.                        |
+| **CSS Second Pass** | `Asset-<INCREMENT>` | any URL with `?Skip=Intercept`             | Cache-first for the real stylesheet; write back on a successful network fetch.                               |
+| **Pass-Through**    | -                   | Non-`GET`, worker script, everything else  | No `respondWith`; the browser handles the request normally.                                                  |
 
-Cache names include the build increment for clean cut-over: `Core-{INCREMENT}`
-and `Asset-{INCREMENT}`. Activation deletes any cache not in `CACHE`.
+Cache names include the build increment for clean cut-over: `Core-<INCREMENT>`
+and `Asset-<INCREMENT>`. Activation deletes any cache not in `CACHE`.
 
 ```mermaid
 graph LR
     REQ["Request"]:::client --> GATE{"GET and not<br/>the SW script?"}:::dec
     GATE -->|no| PASS["Pass-through<br/>no respondWith"]:::client
     GATE -->|yes| MODE{"Which path?"}:::dec
-    MODE -->|navigate| CORE["CACHE_CORE<br/>network-first"]:::cache
-    MODE -->|Skip=Intercept| SKIP["CACHE_ASSET<br/>cache-first"]:::cache
-    MODE -->|*.css| SHIM["CACHE_ASSET<br/>JS shim for CSS import"]:::cache
-    MODE -->|/Static/Application/*| ASSET["CACHE_ASSET<br/>cache-first"]:::cache
+    MODE -->|navigate| CORE["Core-&lt;INCREMENT&gt;<br/>network-first"]:::cache
+    MODE -->|Skip=Intercept| SKIP["Asset-&lt;INCREMENT&gt;<br/>cache-first"]:::cache
+    MODE -->|*.css| SHIM["Asset-&lt;INCREMENT&gt;<br/>JS shim for CSS import"]:::cache
+    MODE -->|/Static/Application/*| ASSET["Asset-&lt;INCREMENT&gt;<br/>cache-first"]:::cache
     CORE --> OFF["Cache fallback<br/>then 503"]:::cache
     classDef client fill:#cce8ff,stroke:#2980b9,stroke-width:2px,color:#003050;
     classDef dec fill:#fff0c0,stroke:#d4a017,stroke-width:2px,color:#4a3400;
@@ -310,14 +352,14 @@ graph LR
 
 ## Core Architecture Principles 🏗️
 
-| Principle                    | Description                                                                                                                                                                        |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **The Scope Is the Page**    | The entry document is served at `/`, so the worker registers at `/`. A worker scoped to `/Application` never controlled the page: nothing was intercepted and the UI stayed blank. |
-| **Never Delay a Navigation** | The network response is returned before the cache write; the `CACHE_CORE` put runs inside `Event.waitUntil`, so a slow or failing cache never blocks the paint.                    |
-| **Cache Names Are Versions** | `Core-${INCREMENT}` and `Asset-${INCREMENT}`; activation deletes every cache not in `CACHE`, claims clients, and posts `{ Version: "New" }` when the increment changed.            |
-| **Degrade, Never Throw**     | A missing `caches` API, a quota error or a rejected put warns and serves the network response; each listener catches its own failures.                                             |
-| **Two Passes, No Loop**      | CSS imports are answered by a `JavaScript` shim; only `?Skip=Intercept` returns `text/css`.                                                                                        |
-| **Telemetry Is Dev-Only**    | `Telemetry/Bridge.ts` is lazy-imported under `__DEV__`; production bundles tree-shake the module out and the exported helpers become no-ops.                                       |
+| Principle                    | Description                                                                                                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **The Scope Is the Page**    | The entry document is served at `/`, so the worker registers at `/`. The scope must cover the page for the worker to control it and intercept the workbench's requests. |
+| **Never Delay a Navigation** | The network response is returned before the cache write; the `Core-<INCREMENT>` put runs inside `Event.waitUntil`, so a slow or failing cache never blocks the paint.   |
+| **Cache Names Are Versions** | `Core-<INCREMENT>` and `Asset-<INCREMENT>`; activation deletes every cache not in `CACHE`, claims clients, and posts `{ Version: "New" }` when the increment changed.   |
+| **Degrade, Never Throw**     | A missing `caches` API, a quota error or a rejected put warns and serves the network response; each listener catches its own failures.                                  |
+| **Two Passes, No Loop**      | CSS imports are answered by a `JavaScript` shim; only `?Skip=Intercept` returns `text/css`.                                                                             |
+| **Telemetry Is Dev-Only**    | `Source/Telemetry/Bridge.ts` is lazy-imported under `__DEV__`; production bundles tree-shake the module out and the exported helpers become no-ops.                     |
 
 ---
 
@@ -326,23 +368,24 @@ graph LR
 ```mermaid
 graph TB
     subgraph PAGE["Sky workbench page"]
-        POLICY["Policy.ts - WorkerApplication"]
-        REGISTER["Register.ts - scope /"]
-        LOAD["CSS/Load.ts - _LOAD_CSS_WORKER"]
+        POLICY["Source/Worker/Policy.ts - WorkerApplication"]
+        REGISTER["Source/Worker/Register.ts - scope /"]
+        LOAD["Source/Worker/CSS/Load.ts - _LOAD_CSS_WORKER"]
         APP["Application modules"]
     end
 
     subgraph SW["Service Worker"]
-        ENTRY["Worker.ts"]
-        INSTALL["install - CORE_PRECACHE (empty), skipWaiting"]
-        ACTIVATE["activate - delete stale caches, clients.claim"]
+        ENTRY["Source/Worker.ts"]
+        INSTALL["install - Core-&lt;INCREMENT&gt;, CORE_PRECACHE (empty), skipWaiting"]
+        ACTIVATE["activate - delete caches not in CACHE, clients.claim, post New"]
         FETCH["fetch - route by path"]
-        TEL["Telemetry/Bridge.ts - __DEV__ only"]
+        MESSAGE["message - origin guard"]
+        TEL["Source/Telemetry/Bridge.ts - __DEV__ only"]
     end
 
     subgraph STORE["Cache Storage"]
-        CORE["Core-INCREMENT"]
-        ASSET["Asset-INCREMENT"]
+        CORE["Core-&lt;INCREMENT&gt;"]
+        ASSET["Asset-&lt;INCREMENT&gt;"]
     end
 
     subgraph REMOTE["Remote"]
@@ -356,6 +399,7 @@ graph TB
     ENTRY --> INSTALL
     ENTRY --> ACTIVATE
     ENTRY --> FETCH
+    ENTRY --> MESSAGE
     APP -->|"import *.css"| FETCH
     FETCH -->|navigate| CORE
     FETCH -->|"*.css"| ASSET
@@ -374,29 +418,33 @@ graph TB
 
 **Connection paths:**
 
-| Path                        | Protocol / Mechanism                                                    | Use Case                                        |
-| --------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
-| Page 📄 → `Register`        | `navigator.serviceWorker.register(URL, { scope: "/", type: "module" })` | Install and activate the worker                 |
-| `Register` 🍩 → `Policy`    | `trustedTypes.createPolicy("WorkerApplication")`                        | `createScriptURL` allowlist for the worker path |
-| `Worker` 🍩 → Network       | `fetch(Request)`                                                        | Navigation and cache misses                     |
-| `Worker` 🍩 → Cache Storage | `caches.open(Core-INCREMENT / Asset-INCREMENT)`                         | Read and write responses                        |
-| `Worker` 🍩 → Clients       | `Client.postMessage({ Version: "New" })`                                | Tell open pages the increment changed           |
-| `Load.ts` 🔌 → `Worker`     | `fetch` with `?Skip=Intercept`                                          | Second pass that returns the real stylesheet    |
-| `Worker` 🍩 → OTLP          | `fetch` to `<Pipe>/v1/traces`                                           | Dev-only telemetry                              |
+| Path                        | Protocol / Mechanism                                                           | Use Case                                        |
+| --------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
+| Page 📄 → `Register`        | `navigator.serviceWorker.register(URL, { scope: "/", type: "module" })`        | Install and activate the worker                 |
+| `Register` 🍩 → `Policy`    | `window._POLICY_WORKER.WorkerApplication.createScriptURL(Path)`                | `createScriptURL` allowlist for the worker path |
+| `Worker` 🍩 → Network       | `fetch(Request)`                                                               | Navigation and cache misses                     |
+| `Worker` 🍩 → Cache Storage | `caches.open(Core-<INCREMENT> / Asset-<INCREMENT>)`                            | Read and write responses                        |
+| `Worker` 🍩 → Clients       | `Client.postMessage({ Version: "New" })`                                       | Tell open pages the increment changed           |
+| `Clients` 📨 → `Worker`     | `message` event; origin checked against `self.location.origin` / `BASE_REMOTE` | Accepted messages are logged in development     |
+| `Load.ts` 🔌 → `Worker`     | `fetch` with `?Skip=Intercept`                                                 | Second pass that returns the real stylesheet    |
+| `Worker` 🍩 → OTLP          | `fetch` to `<Pipe>/v1/traces`                                                  | Dev-only telemetry                              |
 
 ---
 
 ## Key Components 🧩
 
-| Component    | Path                                         | Description                                                                                                                                                     |
-| ------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Worker Entry | `Source/Worker.ts`                           | `install`, `activate` and `fetch` handlers; `CACHE_CORE`/`CACHE_ASSET`; `CORE_PRECACHE` (empty); `BASE_REMOTE`; `__DEV__`-gated logging; lazy telemetry import. |
-| Register     | `Source/Worker/Register.ts`                  | Registers at `scope: "/"` with `type: "module"`; `WorkerRegistered`; `WorkerReload` reload guard; `updatefound`-based update check; policy lookup.              |
-| Policy       | `Source/Worker/Policy.ts`                    | Creates the `WorkerApplication` `Trusted Types` policy; `createScriptURL` accepts only `^\/[^\\:]+\.(js                                                         | mjs)(\?.*)?$`. |
-| CSS Loader   | `Source/Worker/CSS/Load.ts`                  | `window._LOAD_CSS_WORKER`: appends `?Skip=Intercept`, dedupes by `link[href]`, creates the `<link>` and removes it on error.                                    |
-| Telemetry    | `Source/Telemetry/Bridge.ts`                 | `CaptureEvent` and `CaptureSpan` → OTLP `/v1/traces`, `Initialize()` stamps install and registers the error listener.                                           |
-| Build Script | `Source/prepublishOnly.sh`, `Source/Run.sh`  | `Rest Compile` with `--Define` for `__DEV__`/`__INCREMENT__`; `Run.sh` wraps `prepublishOnly.sh`.                                                               |
-| Test         | `Test/Telemetry.test.ts`, `vitest.config.ts` | Vitest suite with `__DEV__=false` and `__INCREMENT__="test"`.                                                                                                   |
+| Component               | Path                                        | Description                                                                                                                                                                                                         |
+| ----------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Worker Entry            | `Source/Worker.ts`                          | `install`, `activate`, `fetch` and `message` handlers; `CACHE_CORE`/`CACHE_ASSET` (`Core-<INCREMENT>`/`Asset-<INCREMENT>`); `CORE_PRECACHE` (empty); `BASE_REMOTE`; `__DEV__`-gated logging; lazy telemetry import. |
+| Register                | `Source/Worker/Register.ts`                 | Registers at `scope: "/"` with `type: "module"`; `WorkerRegistered`; `WorkerReload` reload guard; `updatefound`-based update check; policy lookup; HTTP(S)-origin guard.                                            |
+| Policy                  | `Source/Worker/Policy.ts`                   | Creates the `WorkerApplication` `Trusted Types` policy at `window._POLICY_WORKER.WorkerApplication`; `createScriptURL` accepts only root-relative `.js`/`.mjs` paths (see [Security](#security)).                   |
+| Policy Shape            | `Source/Worker/Policy/WorkerApplication.ts` | Type-only policy shape (`name`, `createScriptURL`).                                                                                                                                                                 |
+| CSS Loader              | `Source/Worker/CSS/Load.ts`                 | `window._LOAD_CSS_WORKER`: appends `?Skip=Intercept`/`&Skip=Intercept`, dedupes by `link[href]`, creates the `<link>` and removes it on error.                                                                      |
+| Telemetry Bridge        | `Source/Telemetry/Bridge.ts`                | Barrel re-exporting `CaptureEvent`, `CaptureSpan`, `Initialize` and `TraceIdentifier`; OTLP `/v1/traces`.                                                                                                           |
+| Telemetry Configuration | `Source/Telemetry/Bridge/Configuration.ts`  | Reads `Capture`, `Emit` and `Pipe` once at module load; `Capture`/`Emit` enabled unless literally `"false"`.                                                                                                        |
+| Export                  | `Source/Export.ts`                          | Export dialect and payload contracts.                                                                                                                                                                               |
+| Build Scripts           | `Source/prepublishOnly.sh`, `Source/Run.sh` | `Rest Compile --Input Source --Output Target`; `Run.sh` delegates to `prepublishOnly.sh`.                                                                                                                           |
+| Tests                   | `Test/*.test.ts`, `vitest.config.ts`        | Vitest suite with `__DEV__=false` and `__INCREMENT__="test"`.                                                                                                                                                       |
 
 ---
 
@@ -408,17 +456,30 @@ Worker/
 │   ├── GitHub/                     # README.md, Architecture.md, DeepDive.md
 │   └── Rust/
 ├── Source/
-│   ├── Telemetry/Bridge.ts
+│   ├── Export.ts                   # Export dialect and payload contracts
+│   ├── Telemetry/
+│   │   ├── Bridge.ts               # OTLP bridge barrel
+│   │   └── Bridge/
+│   │       ├── CaptureEvent.ts
+│   │       ├── CaptureSpan.ts
+│   │       ├── Configuration.ts
+│   │       ├── Initialize.ts
+│   │       ├── NowMs.ts
+│   │       ├── RandomHex.ts
+│   │       └── TraceIdentifier.ts
 │   ├── Worker/
 │   │   ├── CSS/Load.ts
 │   │   ├── Policy.ts
+│   │   ├── Policy/WorkerApplication.ts
 │   │   └── Register.ts
-│   ├── Worker.ts
-│   ├── Run.sh                      # Dev-loop wrapper for prepublishOnly.sh
-│   └── prepublishOnly.sh
-├── Test/                           # Telemetry.test.ts
+│   ├── Worker.ts                   # Service worker entry
+│   ├── Run.sh                      # Dev loop delegating to prepublishOnly.sh
+│   └── prepublishOnly.sh           # Rest Compile Source -> Target
+├── Test/                           # Worker, Register, Load, Policy, Telemetry, Telemetry.Dev and Boundary suites
 ├── vitest.config.ts
 ├── tsconfig.json
+├── tsconfig.check.json
+├── tsconfig.base.json
 └── package.json
 ```
 
@@ -431,20 +492,21 @@ registers it from the workbench page, it intercepts same-origin fetches, and it
 serves the application shell, the `/Static/Application/*` assets and the
 CSS-as-`JavaScript` shims the workbench imports.
 
-**Worker** sits alongside **Sky** 🌌 (the workbench UI that registers it),
-**Wind** 🍃 (the `IPC` bridge whose bundles are served from the asset cache),
-**Rest** 🌊 (the bundler), **Common** 🧩 (the shared foundation) and
-**Mountain** ⛰️ (the main process serving `BASE_REMOTE`).
+**Worker** sits alongside **Sky** 🌌 (the workbench UI that registers it and
+loads its client scripts), **Wind** 🍃 (the renderer `IPC` service layer),
+**Rest** 🌊 (the compiler that produces `Target/` and the
+`/Static/Application/*` tree), **Common** 🧩 (the shared foundation) and
+**Mountain** ⛰️ (the main process serving the application origin).
 
 ### Integration 🔗
 
-| Consumer        | How Worker is Used                                                                                                                                                 |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Sky** 🌌      | Registers the worker from `window._WORKER` (default `/Worker.js`), loads `Worker/CSS/Load.js` before the application, and provides the `WorkerApplication` policy. |
-| **Wind** 🍃     | Its preload and workbench bundles are served through the `/Static/Application/*` cache; their requests are the ones intercepted.                                   |
-| **Mountain** ⛰️ | Serves navigation responses from `BASE_REMOTE` and receives the dev-only telemetry when the `Pipe` endpoint points at it.                                          |
-| **Rest** 🌊     | Compiles the worker entry with `Rest Compile`; `prepublishOnly.sh` passes `__DEV__`/`__INCREMENT__` as `--Define`.                                                 |
-| **Tauri** ⚙️    | Hosts the WebView where the page and the worker run; `BASE_REMOTE` is a query parameter or `self.location.origin`.                                                 |
+| Consumer        | How Worker is Used                                                                                                                                                                            |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Sky** 🌌      | Registers the worker from `window._WORKER` (default `/Worker.js`), loads the CSS loader, policy and registration scripts in that order, and allows the `WorkerApplication` policy in its CSP. |
+| **Wind** 🍃     | Renderer `IPC` service layer; reads assets from the `/Static/Application/*` tree that Worker caches.                                                                                          |
+| **Mountain** ⛰️ | Serves the application origin and the navigation responses reached through `BASE_REMOTE`.                                                                                                     |
+| **Rest** 🌊     | Compiles the worker entry with `Rest Compile`; `prepublishOnly.sh` compiles `Source/` to `Target/` and folds `__DEV__`/`__INCREMENT__`.                                                       |
+| **Tauri** ⚙️    | Hosts the WebView where the page and the worker run; `BASE_REMOTE` is a query parameter or `self.location.origin`.                                                                            |
 
 ---
 
@@ -452,9 +514,9 @@ CSS-as-`JavaScript` shims the workbench imports.
 
 ### Prerequisites 📦
 
-- **Node.js** 18 or later and the workspace package manager
+- **Node.js** and the workspace package manager (`pnpm`)
 - A page served at `/` that registers the worker (the scope must cover the page)
-- `window._WORKER` set to the built worker path, or `/Worker.js` on disk
+- `window._WORKER` set to the worker script path (defaults to `/Worker.js`)
 
 ### Build 📦
 
@@ -469,48 +531,55 @@ pnpm run prepublishOnly
 ```bash
 cd Element/Worker
 
-# Vitest suite (Test/Telemetry.test.ts)
+# Vitest suite (Test/**/*.test.ts)
 pnpm run test
 
-# Type-check against tsconfig.json
+# Type-check against tsconfig.check.json
 pnpm run type-check
 ```
 
 `vitest.config.ts` bakes `__DEV__=false` and `__INCREMENT__="test"`, so the
-suite exercises the production shape of the telemetry bridge.
+suite exercises the production shape of the telemetry bridge. The suite covers
+`Test/Worker.test.ts`, `Test/Register.test.ts`, `Test/Load.test.ts`,
+`Test/Policy.test.ts`, `Test/Telemetry.test.ts`, `Test/Telemetry.Dev.test.ts`
+and `Test/Boundary.test.ts`.
 
 ### Available Scripts 💻
 
-| Script                    | Description                                                             |
-| ------------------------- | ----------------------------------------------------------------------- |
-| `pnpm run prepublishOnly` | Production build: `Rest Compile` with `__DEV__`/`__INCREMENT__` defines |
-| `pnpm run test`           | `vitest --run` over `Test/**/*.test.ts`                                 |
-| `pnpm run type-check`     | `tsc --noEmit -p tsconfig.json`                                         |
+| Script                    | Description                                                       |
+| ------------------------- | ----------------------------------------------------------------- |
+| `pnpm run prepublishOnly` | Production build: `Rest Compile` from `Source/` to `Target/`      |
+| `pnpm run Run`            | Dev loop: `Source/Run.sh` delegates to `Source/prepublishOnly.sh` |
+| `pnpm run test`           | `vitest --run` over `Test/**/*.test.ts`                           |
+| `pnpm run type-check`     | `tsc --noEmit -p tsconfig.check.json`                             |
 
 ### Build Constants ⚙️
 
-`__DEV__` and `__INCREMENT__` are injected by `Rest Compile`'s `--Define` at
-build time (`Source/prepublishOnly.sh`) - no runtime config parsing for either.
-`BASE_REMOTE` is resolved at runtime in `Source/Worker.ts`:
+`__DEV__` and `__INCREMENT__` are folded by `Rest Compile` from the
+`Common::Build::Dev` and `Common::Build::Increment` providers; Worker's scripts
+do not pass `--Define` flags. `BASE_REMOTE` is resolved at runtime in
+`Source/Worker.ts`:
 
-| Constant        | Source                                                                                         | Description                                                |
-| --------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `__DEV__`       | `Rest Compile` `--Define`; `true` unless `Worker.ts`'s `On` (dev/`TAURI_ENV_DEBUG`) is `false` | Toggle verbose logging and the telemetry import            |
-| `__INCREMENT__` | `Rest Compile` `--Define`; a `ulid()` prefixed with `DEVELOPMENT-`/`PRODUCTION-` (or `"test"`) | Cache key suffix for cut-over                              |
-| `BASE_REMOTE`   | Runtime: `BASE_REMOTE` query parameter or `self.location.origin`                               | Remote base URL used for logging and message-origin checks |
+| Constant        | Source                                                                                                                                                                                     | Description                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `__DEV__`       | Folded by `Rest Compile` from `Common::Build::Dev` (`true` in development builds, `false` in production)                                                                                   | Toggle verbose logging and the telemetry import            |
+| `__INCREMENT__` | Folded by `Rest Compile` from `Common::Build::Increment` (`PRODUCTION-`/`DEVELOPMENT-` prefix plus the supplied `Increment`, else `Unversioned` or a unix-ms fallback; `"test"` in vitest) | Cache key suffix for cut-over                              |
+| `BASE_REMOTE`   | Runtime: `BASE_REMOTE` query parameter of the worker URL or `self.location.origin`                                                                                                         | Remote base URL used for logging and message-origin checks |
 
-Telemetry is additionally shaped by `import.meta.env` keys read in
-`Telemetry/Bridge.ts`:
+Telemetry is additionally shaped by `import.meta.env` keys read once at module
+load in `Source/Telemetry/Bridge/Configuration.ts`:
 
-| Key       | Default                 | Role                                                         |
-| --------- | ----------------------- | ------------------------------------------------------------ |
-| `Capture` | `true`                  | Master kill switch for the `OTLP` pipe                       |
-| `Emit`    | `true`                  | `OTLP` span toggle (requires `Capture`)                      |
-| `Pipe`    | `http://127.0.0.1:4318` | `OTLP` endpoint                                              |
-| `Brand`   | empty                   | Distinct identifier (falls back to `land-dev-worker-shared`) |
+| Key       | Default                  | Role                                                            |
+| --------- | ------------------------ | --------------------------------------------------------------- |
+| `Capture` | enabled unless `"false"` | Master telemetry switch; `Capture=false` stops OTLP everywhere  |
+| `Emit`    | enabled unless `"false"` | `OTLP` span toggle (requires `Capture`)                         |
+| `Pipe`    | `http://127.0.0.1:4318`  | `OTLP`/HTTP collector base URL; an empty value disables sending |
 
-These keys come from `.env.Land.Telemetry` (`Pipe`, `Emit`, `Capture`, `Trace`,
-`Record`) - development opt-in only; release builds ship with zero telemetry.
+The code defaults `Capture` and `Emit` to enabled unless the value is literally
+`"false"`, while Land's shared `.env.Land.Telemetry` overlay sets both false
+(the overlay also carries the shared `Pipe`, `Trace` and `Record` keys), so
+telemetry stays off unless explicitly opted in. Sending also requires `__DEV__`;
+release builds ship with no telemetry.
 
 ### Key Dependencies 🧩
 
@@ -519,33 +588,40 @@ These keys come from `.env.Land.Telemetry` (`Pipe`, `Emit`, `Capture`, `Trace`,
 | `@codeeditorland/rest` | `0.0.1`   | `Rest Compile` compiler and shared build pipeline       |
 | `@types/serviceworker` | `0.0.211` | `ServiceWorkerGlobalScope` type definitions             |
 | `@types/trusted-types` | `2.0.7`   | `TrustedTypePolicyFactory` and `TrustedScriptURL` types |
-| `ulid`                 | `3.0.2`   | Build-increment identifier                              |
+| `ulid`                 | `3.0.2`   | Declared devDependency; not imported by `Source/`       |
+| `vitest`               | `5.1.2`   | Test runner                                             |
+
+`package.json` declares no runtime dependencies.
 
 ---
 
 ## Security 🔒
 
 - **The registration URL is allowlisted.** When `Trusted Types` is enforced,
-  `Register.ts` passes `window._WORKER` through
+  `Source/Worker/Register.ts` passes `window._WORKER` through
   `WorkerApplication.createScriptURL`, which accepts only a root-relative
-  `.js`/`.mjs` path (`^\/[^\\:/][^\\:]*\.(js|mjs)(\?.*)?$`) - no scheme, no
-  colon, no protocol-relative URL.
+  `.js`/`.mjs` path matching `^\/[^\\:/][^\\:]*\.(js|mjs)(\?.*)?$` - no scheme,
+  no colon, no protocol-relative URL. The policy checks path shape only; it does
+  not normalize `..` segments.
 - **The policy fails closed.** If `Trusted Types` is present but the
-  `WorkerApplication` policy is missing, registration throws rather than falling
-  back to a raw string. The plain-string path is taken only when the browser
-  does not enforce `Trusted Types` at all.
+  `WorkerApplication` policy is missing, `Register.ts` logs the error and does
+  not register; there is no plain-string fallback. The plain-string path is
+  taken only when the browser does not expose `Trusted Types`.
 - **The scope is explicit.** Registration requests `scope: "/"` with
-  `type: "module"`, and the worker is never registered from a path the policy
-  would reject.
+  `type: "module"`, and the worker is registered only through the
+  `WorkerApplication` policy when `Trusted Types` is present.
 - **Non-`GET` and self-requests are ignored.** The `fetch` handler returns
   without `respondWith` for anything that is not `GET` and for the worker
   script's own URL.
+- **Message origins are checked.** The `message` handler ignores any message
+  whose origin is neither `self.location.origin` nor `BASE_REMOTE`.
 - **No third-party interception.** Only navigations, `/Static/Application/*` and
   `?Skip=Intercept` requests are handled; every other request passes through
   untouched.
-- **Telemetry is dev-only and opt-in.** `Telemetry/Bridge.ts` is lazy-imported
-  under `__DEV__`, honours `Capture` as a master kill switch plus the `Emit`
-  toggle, and is dropped from the production bundle by tree-shaking.
+- **Telemetry is dev-only and opt-in.** `Source/Telemetry/Bridge.ts` is
+  lazy-imported under `__DEV__`, honours `Capture` as a master kill switch plus
+  the `Emit` toggle, and is dropped from the production bundle by tree-shaking.
+  Land's `.env.Land.Telemetry` overlay sets `Capture=false` and `Emit=false`.
 - **Report a vulnerability** through the
   [Security Policy](https://github.com/CodeEditorLand/Worker/security/policy).
 
@@ -555,14 +631,14 @@ These keys come from `.env.Land.Telemetry` (`Pipe`, `Emit`, `Capture`, `Trace`,
 
 Worker is designed to be compatible with:
 
-| Target          | Integration                                                                                                          |
-| --------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Sky** 🌌      | Registers the worker from `window._WORKER`, loads the CSS loader early, and supplies the `WorkerApplication` policy. |
-| **Wind** 🍃     | Serves the preload and workbench bundles through `/Static/Application/*` and the navigation handler.                 |
-| **Mountain** ⛰️ | Provides the navigation responses at `BASE_REMOTE`.                                                                  |
-| **Rest** 🌊     | Compiles the worker; `prepublishOnly.sh` uses `Rest Compile` with `--Define` for `__DEV__`/`__INCREMENT__`.          |
-| **Tauri** ⚙️    | Hosts the WebView; `BASE_REMOTE` falls back to `self.location.origin`.                                               |
-| **Browsers** 🧭 | Requires the `Service Worker`, `Cache Storage` and (optionally) `Trusted Types` APIs.                                |
+| Target          | Integration                                                                                                                                                            |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Sky** 🌌      | Registers the worker from `window._WORKER`, loads the CSS loader, policy and registration scripts in that order, and allows the `WorkerApplication` policy in its CSP. |
+| **Wind** 🍃     | Renderer `IPC` service layer; reads assets from the `/Static/Application/*` tree that Worker caches.                                                                   |
+| **Mountain** ⛰️ | Serves the application origin reached through `BASE_REMOTE`.                                                                                                           |
+| **Rest** 🌊     | Compiles `Source/` to `Target/` with `Rest Compile` and folds `__DEV__`/`__INCREMENT__`.                                                                               |
+| **Tauri** ⚙️    | Hosts the WebView; `BASE_REMOTE` falls back to `self.location.origin`.                                                                                                 |
+| **Browsers** 🧭 | Requires the `Service Worker`, `Cache Storage` and (optionally) `Trusted Types` APIs.                                                                                  |
 
 ---
 
@@ -585,7 +661,7 @@ Worker is designed to be compatible with:
   version history
 - **Sky** 🌌 - workbench UI layer -
   [GitHub](https://github.com/CodeEditorLand/Sky)
-- **Wind** 🍃 - renderer `IPC` bridge and preload -
+- **Wind** 🍃 - renderer `IPC` service layer -
   [GitHub](https://github.com/CodeEditorLand/Wind)
 - **Rest** 🌊 - bundler and server build pipeline -
   [GitHub](https://github.com/CodeEditorLand/Rest)
@@ -679,8 +755,7 @@ This project is funded through
 
 ---
 
-**Project Maintainers**: Source Open
-([Source/Open@editor.land](mailto:Source/Open@editor.land)) |
+**Project Maintainers:** Source Open
+([Source/Open@Editor.Land](mailto:Source/Open@Editor.Land)) |
 [GitHub Repository](https://github.com/CodeEditorLand/Worker) |
-[Report an Issue](https://github.com/CodeEditorLand/Worker/issues) |
-[Security Policy](https://github.com/CodeEditorLand/Worker/security/policy)
+[Report an Issue](https://github.com/CodeEditorLand/Worker/issues)

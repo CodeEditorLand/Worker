@@ -28,105 +28,139 @@ offline capabilities for web applications.
 
 ---
 
-## Core Architecture Principles
+## Table of Contents 📑
 
-| Principle                        | Description                                                                                                                                                       | Key Components Involved                           |
-| :------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------ |
-| **Dynamic Asset Transformation** | Intercept and transform JavaScript `import` statements for CSS files, responding with dynamically generated JavaScript modules that initiate standard CSS loading | `fetch` event listener, `window._LOAD_CSS_WORKER` |
-| **Multi-Tier Caching Strategy**  | Implement distinct caching layers (`CACHE_CORE`, `CACHE_ASSET`) with specialized strategies (network-first vs cache-first) for different asset types              | `install` event handler, caching strategies       |
-| **Offline-First Resilience**     | Ensure application core remains functional even when network connectivity is lost by prioritizing cached assets                                                   | Cache-first strategy for core assets              |
-| **Automated Version Management** | Detect Service Worker updates and orchestrate seamless transitions to new versions through client-side coordination                                               | `Register.js`, Service Worker lifecycle           |
-| **Client-Side Coordination**     | Manage Service Worker registration, update detection, and control transfer through sophisticated JavaScript coordination                                          | `Load.js`, `Register.js`                          |
+1. [Core Architecture Principles](#core-architecture-principles)
+2. [Advanced Components](#advanced-components)
+3. [CSS Loading Workflow](#css-loading-workflow)
+4. [Security](#security)
+5. [Integration Patterns](#integration-patterns)
+6. [Project Structure](#project-structure)
+7. [Ecosystem Integration](#ecosystem-integration)
+8. [Service Worker Architecture](#service-worker-architecture)
+9. [Telemetry](#telemetry)
+10. [Build](#build)
+11. [Configuration](#configuration)
+12. [Related Documentation](#related-documentation)
 
 ---
 
-## Deep Dive into `Worker`'s Advanced Components
+## Core Architecture Principles 🧭
+
+| Principle                        | Description                                                                                                                                                                                                                                    | Key Components Involved                                       |
+| :------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------ |
+| **Dynamic Asset Transformation** | Intercept `/Static/Application/*.css` requests and answer with a generated JavaScript module that calls `window._LOAD_CSS_WORKER`; the client loader appends a `<link>` with `?Skip=Intercept` so the Worker serves the actual CSS cache-first | `Source/Worker.ts` fetch handler, `Source/Worker/CSS/Load.ts` |
+| **Two-Tier Caching Strategy**    | Distinct caches (`Core-<INCREMENT>`, `Asset-<INCREMENT>`) with specialized strategies (network-first for navigations, cache-first for static assets)                                                                                           | `Source/Worker.ts` install/activate/fetch handlers            |
+| **Offline-First Resilience**     | Navigations fall back to `Core-<INCREMENT>` and return a `503` text response when both network and cache fail; asset requests fall back to the network and return `503`/`504` on failure                                                       | `Source/Worker.ts` fetch handler                              |
+| **Build-Increment Versioning**   | Cache names include `__INCREMENT__`; activation deletes caches not named in `CACHE`, claims clients and posts `{ Version: "New" }` when the increment changes                                                                                  | `Source/Worker.ts`, `Source/Worker/Register.ts`               |
+| **Client-Side Coordination**     | Registers the worker at the scope root, applies the Trusted Types policy, marks session state and reloads at most once when the page stays uncontrolled                                                                                        | `Source/Worker/Register.ts`, `Source/Worker/Policy.ts`        |
+
+---
+
+## Advanced Components 🔬
 
 ### 1. Service Worker Bootstrap & Lifecycle Management
 
-- **Role:** Core initialization and version management system ensuring robust
-  update handling
-- **Advanced Functionality:**
-    - **Precision Version Detection:** Utilizes cryptographic hashing of Service
-      Worker content to detect meaningful changes beyond simple file size
-    - **Staged Activation Protocol:** Implements a phased rollout system where
-      new Service Workers enter a "waiting" state until all clients are prepared
-      for transition
-    - **Graceful Update Coordination:** `Register.js` orchestrates controlled
-      reload cycles, ensuring no data loss during version transitions
-    - **Rollback Safeguards:** Maintains previous version caches as fallback
-      mechanisms in case of update failures
+- **Role:** Core initialization and version management system.
+- **Behavior:**
+    - **Install:** opens `Core-<INCREMENT>`, adds `CORE_PRECACHE` (empty by
+      design) and calls `self.skipWaiting()`.
+    - **Activation:** deletes every cache not named in `CACHE` (`Core-*`,
+      `Asset-*`), calls `self.clients.claim()`, and posts `{ Version: "New" }`
+      to each window client when `CurrentClientVersion !== INCREMENT`.
+    - **Refresh-loop guard:** `CurrentClientVersion` lives in the worker
+      instance, so the first activation after a worker start always notifies
+      clients; a same-increment activation skips notification.
+    - **Update coordination:** `Source/Worker/Register.ts` waits for
+      `navigator.serviceWorker.ready`, sets
+      `sessionStorage.WorkerRegistered = "true"`, and runs one guarded
+      `CheckForUpdate` per page load. The `updatefound` listener logs
+      `Update found` and removes itself.
+    - **One-time reload:** when the page is neither initially nor newly
+      controlled, `Source/Worker/Register.ts` sets `sessionStorage.WorkerReload`
+      and navigates to the scope root or reloads; a second pass logs and
+      continues without the worker.
+    - **Origin guard:** the `message` handler ignores messages whose origin is
+      neither `self.location.origin` nor `BASE_REMOTE`.
+    - **`BASE_REMOTE`:** read from the `BASE_REMOTE` query parameter of the
+      worker URL, else the worker origin; used for logging and message-origin
+      checks.
+    - **Development gating:** `__DEV__` gates every log call and the telemetry
+      bridge; when false they are no-ops and the bridge is never imported.
 
-### 2. Advanced Multi-Tier Caching Architecture
+### 2. Two-Tier Caching Architecture
 
-The caching system implements a sophisticated hierarchical strategy:
+The caching system uses two named caches per build increment:
 
 ```mermaid
 graph TB
     subgraph "Caching Strategy Matrix"
-        CoreCache["CACHE_CORE<br/>Application Shell"]
-        AssetCache["CACHE_ASSET<br/>Static Resources"]
+        CoreCache["Core-&lt;INCREMENT&gt;<br/>Navigations"]
+        AssetCache["Asset-&lt;INCREMENT&gt;<br/>/Static/Application/*<br/>Skip=Intercept"]
 
         CoreCache --> CoreStrat["Network-First<br/>Fallback to Cache"]
         AssetCache --> AssetStrat["Cache-First<br/>Network Fallback"]
-
-        CoreStrat --> CorePriority["Critical Path Priority"]
-        AssetStrat --> AssetPriority["Performance Priority"]
     end
 
     subgraph "Cache Population"
-        PreCache["Pre-Caching<br/>Install Phase"]
+        Install["install<br/>open Core-&lt;INCREMENT&gt;<br/>CORE_PRECACHE empty"]
         RuntimeCache["Runtime Caching<br/>Fetch Events"]
 
-        PreCache --> CoreShell["Essential Shell Assets"]
-        PreCache --> CriticalJS["Critical JavaScript"]
-        RuntimeCache --> DynamicAssets["Dynamic Resources"]
-        RuntimeCache --> CSSModules["CSS → JS Transform"]
+        Install --> CoreShell["No precache; on-demand caching"]
+        RuntimeCache --> DynamicAssets["/Static/Application/* assets"]
+        RuntimeCache --> CSSModules["CSS -> JS module"]
     end
 ```
 
-#### **CACHE_CORE Strategy (Network-First)**
+#### **Core-&lt;INCREMENT&gt; Strategy (Network-First)**
 
-- **Target:** Essential application shell files (`/Application/`, `Register.js`,
-  `Load.js`)
-- **Rationale:** Application structure changes require latest versions for
-  compatibility
-- **Implementation:** Attempts network fetch first, falls back to cache only on
-  network failures
-- **Security:** Validates cryptographic integrity of cached responses before
-  serving
+- **Target:** navigation requests (`request.mode === "navigate"`).
+- **Rationale:** application structure changes require the latest document for
+  compatibility.
+- **Implementation:** attempts the network fetch first; a successful
+  (`response.ok`) response is returned immediately and a clone is cached in
+  `Core-<INCREMENT>` through `Event.waitUntil`. On network failure or a non-OK
+  response, the handler matches `Core-<INCREMENT>` and returns the cached
+  response, or a `503` text response when neither is available.
+- **Cache write:** detached from the response path, so navigation is never
+  delayed by a slow or failing cache put; cache failures warn and degrade.
 
-#### **CACHE_ASSET Strategy (Cache-First)**
+#### **Asset-&lt;INCREMENT&gt; Strategy (Cache-First)**
 
-- **Target:** Static resources (`/Static/Application/*`)
-- **Rationale:** Performance optimization for frequently accessed static content
-- **Implementation:** Serves cached version immediately, validates freshness in
-  background
-- **Storage Optimization:** Implements LRU eviction policies for cache size
-  management
+- **Target:** `/Static/Application/*` assets, `Skip=Intercept` requests and
+  CSS-as-JS module responses.
+- **Rationale:** performance optimization for frequently accessed static
+  content.
+- **Implementation:** opens `Asset-<INCREMENT>` and matches the request; a hit
+  is returned immediately. On a miss, the handler fetches from the network,
+  caches the response when `response.ok`, and returns it. Asset failures return
+  `504` when no response arrives or `503` while offline; `Skip=Intercept`
+  failures return `500` or `503`.
+- **Storage:** no TTL, LRU eviction or size management; caches are replaced per
+  build increment and removed by activation.
 
 ### 3. Dynamic CSS Loading System Architecture
 
-The revolutionary CSS loading system transforms JavaScript module imports into
-efficient CSS loading workflows:
+The CSS loading system transforms JavaScript module imports into CSS loading
+through the Worker:
 
 ```mermaid
 sequenceDiagram
-    participant E as Extension Code
+    participant E as JavaScript Module
     participant SW as Service Worker
     participant B as Browser Engine
-    participant C as Client Scripts
+    participant C as Client Loader
 
     Note over E,SW: Phase 1: JavaScript Import Interception
-    E->>SW: import '/Static/Application/component.css'
-    SW->>SW: Detect CSS import pattern
+    E->>SW: GET /Static/Application/component.css
+    SW->>SW: Detect CSS request without Skip=Intercept
     SW->>B: Respond with generated JavaScript module
     B->>C: Execute module, call _LOAD_CSS_WORKER()
 
-    Note over E,SW: Phase 2: Standard CSS Loading
-    C->>B: Create <link> with ?Skip=Intercept
-    B->>SW: Fetch CSS with interception bypass
-    SW->>B: Serve actual CSS content
+    Note over C,B: Phase 2: Standard CSS Loading
+    C->>B: Append <link href="...?Skip=Intercept">
+    B->>SW: GET /Static/Application/component.css?Skip=Intercept
+    SW->>B: Serve actual CSS content (cache-first)
     B->>B: Apply styles to document
 ```
 
@@ -135,45 +169,60 @@ sequenceDiagram
 **Phase 1: JavaScript Module Generation**
 
 ```javascript
-// Service Worker generates this response for CSS imports
+// Service Worker generates this response for CSS requests
 const jsModule = `
-window._LOAD_CSS_WORKER("/Static/Application/component.css");
+window._LOAD_CSS_WORKER('/Static/Application/component.css');
 export default {};
 `;
 ```
 
+The generated module is cached in `Asset-<INCREMENT>` under the original CSS
+request URL.
+
 **Phase 2: Client-Side CSS Loading Coordination**
 
-- **URL Modification Protocol:** Appends `?Skip=Intercept` parameter to bypass
-  secondary interception
-- **Cache Key Management:** Maintains separate cache entries for transformed vs
-  original content
-- **Error Recovery:** Implements fallback mechanisms for client-side function
-  availability
+- **URL Modification Protocol:** `Source/Worker/CSS/Load.ts` appends
+  `Skip=Intercept` using `?` when the URL has no query and `&` when it already
+  has one.
+- **Cache Key Management:** the CSS-as-JS response is stored under the original
+  CSS URL; the actual CSS content is stored under the `Skip=Intercept` URL in
+  `Asset-<INCREMENT>`.
+- **Error Recovery:** a failed `<link>` removes itself; failed `Skip=Intercept`
+  fetches return `500` or `503`.
+- **Deduplication:** `_LOAD_CSS_WORKER` returns early when a link with the same
+  `href` already exists.
 
-### 4. Concrete Performance Optimization Techniques
+### 4. Performance and Resilience Techniques
 
-#### **Cache Warm-Up Strategy**
+#### **On-Demand Caching**
 
-- **Predictive Preloading:** Analyzes navigation patterns to pre-cache likely
-  next-page assets
-- **Critical Resource Identification:** Automatically identifies above-the-fold
-  resources for priority caching
-- **Connection-Aware Loading:** Adjusts caching strategy based on network
-  quality detection
+- No assets are precached: `CORE_PRECACHE` is empty and the runtime fetch
+  handler caches assets on first request.
+- CSS-as-JS module responses are cached once per CSS URL.
 
-#### **Resource Versioning & Invalidation**
+#### **Detached Cache Writes**
 
-- **Content-Based Versioning:** Uses MD5 hashes of resource content for precise
-  cache busting
-- **Stale-While-Revalidate:** Implements background refresh for frequently
-  changing assets
-- **Graceful Degradation:** Maintains functional application state even with
-  stale cached resources
+- Navigation cache writes run inside `Event.waitUntil` and are not awaited
+  before the response is returned.
+- Cache failures warn and fall back to the network response or a `5xx` response;
+  the fetch handler never throws.
+
+#### **Build-Increment Cache Rotation**
+
+- Cache names embed `__INCREMENT__`; a new build opens new `Core-` and `Asset-`
+  caches and activation deletes every cache not named in `CACHE`.
+- No content hashing, TTL or LRU eviction is implemented.
+
+#### **Development-Only Instrumentation**
+
+- `__DEV__` gates logging and the lazy telemetry import; production bundles drop
+  the OTLP bridge.
+- `Source/Worker.ts` emits `land:worker:install` and `land:worker:activate`
+  events when `__DEV__` is true.
 
 ---
 
-## Concrete CSS Loading Workflow
+## CSS Loading Workflow 🎨
 
 ### **CSS Loading Process**
 
@@ -182,160 +231,218 @@ infinite interception loops.
 
 **Process Overview:**
 
-1. Let `CSS_URL` = original CSS file path
+1. Let `CSS_URL` = original CSS file path.
 2. Let `JS_MODULE` = generated JavaScript response containing
-   `_LOAD_CSS_WORKER(CSS_URL)`
-3. Let `MODIFIED_URL` = `CSS_URL + "?Skip=Intercept"`
+   `_LOAD_CSS_WORKER(CSS_URL)`.
+3. Let `MODIFIED_URL` = `CSS_URL + "?Skip=Intercept"` (or `&Skip=Intercept` when
+   `CSS_URL` already has a query).
 
 **Phase 1: Initial Interception**
 
-- Browser requests: `GET CSS_URL`
-- Service Worker intercepts pattern `/Static/Application/*.css`
-- **Condition:** URL lacks `?Skip=Intercept` parameter
-- **Action:** Responds with `JS_MODULE`
-- **Cache:** Stores `JS_MODULE` under key `CSS_URL`
+- Browser requests: `GET CSS_URL` (a module import).
+- Service Worker matches `Path.startsWith("/Static/Application/")` and
+  `Path.endsWith(".css")`, with no `Skip=Intercept` parameter.
+- **Condition:** URL lacks `?Skip=Intercept` parameter.
+- **Action:** returns a cached JS module or creates and caches one in
+  `Asset-<INCREMENT>`.
+- **Cache:** stores `JS_MODULE` under key `CSS_URL`.
 
 **Phase 2: Standard Loading**
 
-- `JS_MODULE` executes `_LOAD_CSS_WORKER(CSS_URL)`
-- Client creates `<link href="MODIFIED_URL">`
-- Browser requests: `GET MODIFIED_URL`
-- Service Worker intercepts same pattern
-- **Condition:** URL contains `?Skip=Intercept` parameter
-- **Action:** Bypasses JS generation, serves actual CSS
-- **Cache:** Stores CSS content under key `MODIFIED_URL`
+- `JS_MODULE` executes `_LOAD_CSS_WORKER(CSS_URL)`.
+- Client appends `<link rel="stylesheet" type="text/css" href="MODIFIED_URL">`.
+- Browser requests: `GET MODIFIED_URL`.
+- Service Worker matches the `Skip=Intercept` branch before CSS interception.
+- **Condition:** URL contains `?Skip=Intercept` parameter.
+- **Action:** cache-first from `Asset-<INCREMENT>`; on a miss, fetches the
+  network and caches a successful response.
+- **Cache:** stores CSS content under key `MODIFIED_URL`.
 
-**Termination Guarantee:** The `?Skip=Intercept` parameter creates a state
-transition that prevents re-entry into the interception logic, ensuring the
-system reaches a fixed point.
+**Termination Guarantee:** The `?Skip=Intercept` parameter is checked before the
+CSS interception branch, so the CSS request does not re-enter the JS generation
+logic and the system reaches a fixed point.
 
-### **Performance Characteristics**
+### **Behavioral Characteristics**
 
-**Latency Optimization:**
-
-- **Phase 1 Latency:** ~5-15ms (network + JavaScript execution)
-- **Phase 2 Latency:** ~2-50ms (cache lookup + network)
-- **Total Latency:** Maximum of both phases due to parallel execution
-
-**Throughput Characteristics:**
-
-- **Cache Hit Ratio:** >95% for static assets after warm-up period
-- **Bandwidth Savings:** ~40% reduction through intelligent caching
-- **Connection Efficiency:** Redundant requests eliminated through cache
-  coordination
+| Characteristic     | Behavior                                                                                       |
+| :----------------- | :--------------------------------------------------------------------------------------------- |
+| Navigation         | Network-first with `Core-<INCREMENT>` fallback; cache write detached through `Event.waitUntil` |
+| Static assets      | Cache-first in `Asset-<INCREMENT>`; network on miss; `504`/`503` on failure                    |
+| CSS interception   | JS module cached once per CSS URL; `_LOAD_CSS_WORKER` deduplicates `<link>` elements           |
+| Offline navigation | Cached response from `Core-<INCREMENT>` or a `503` text response                               |
+| Cache rotation     | Per build increment; caches not named in `CACHE` are deleted on activation                     |
+| Telemetry and logs | Development-only; production drops the OTLP bridge and log calls are no-ops                    |
 
 ---
 
-## Security Considerations & Threat Mitigation
+## Security 🛡️
 
 ### **Content Security Implementation**
 
-- **Script Integrity:** All generated JavaScript modules undergo CSP compliance
-  validation
-- **Cache Poisoning Protection:** Implements cryptographic signature
-  verification for critical assets
-- **Cross-Origin Resource Protection:** Strict CORS policy enforcement for all
-  intercepted requests
+- **Trusted Types:** `Source/Worker/Policy.ts` creates the `WorkerApplication`
+  policy on `window._POLICY_WORKER.WorkerApplication`. `createScriptURL` accepts
+  only root-relative `.js`/`.mjs` paths matching
+  `^\/[^\\:/][^\\:]*\.(js|mjs)(\?.*)?$` and returns them unchanged; anything
+  else throws `TypeError`.
+- **Registration:** `Source/Worker/Register.ts` uses
+  `window._POLICY_WORKER.WorkerApplication.createScriptURL(Path)` when
+  `window.trustedTypes` exists. A missing policy is logged and swallowed, and
+  the worker is not registered.
+- **CSP:** Sky's shared policy declares `trusted-types` including
+  `WorkerApplication`, matching the policy name this Element creates.
+- **Policy limits:** the policy creates only `createScriptURL`; it accepts any
+  root-relative `.js`/`.mjs` path, including `..` segments.
+
+### **Origin and Message Handling**
+
+- The `message` handler ignores any message whose origin is neither
+  `self.location.origin` nor `BASE_REMOTE`.
+- The fetch handler ignores requests for the worker script itself and non-GET
+  requests; unhandled paths are left to the browser.
+- Cache names are isolated per `__INCREMENT__`; activation deletes caches not
+  named in `CACHE`.
 
 ### **Privacy Preservation**
 
-- **No Tracking:** Service Worker operates entirely locally, no external
-  telemetry
-- **Data Minimization:** Only caches explicitly requested resources
-- **Transparent Operation:** All interception logic is documented and auditable
+- **No tracking:** the service worker has no analytics or tracking and no
+  external telemetry service.
+- **OTLP only:** telemetry is development-opt-in; `Source/Worker.ts` imports
+  `Source/Telemetry/Bridge.ts` only when `__DEV__` is true, so production
+  bundles carry no telemetry.
+- **Data minimization:** the Worker caches only resources requested through its
+  fetch handlers and stores nothing outside Cache Storage (no IndexedDB or other
+  persistence).
 
 ---
 
-## Advanced Integration Patterns
+## Integration Patterns 🔗
 
-### **Micro-Frontend Coordination**
+### **Sky Registration**
 
-The Worker system supports sophisticated micro-frontend architectures through:
+Sky loads the Worker scripts in a fixed order:
+
+1. `Source/Worker/CSS/Load.ts` installs `window._LOAD_CSS_WORKER`.
+2. `Source/Worker/Policy.ts` creates the `WorkerApplication` policy.
+3. `Source/Worker/Register.ts` registers the worker using that policy.
+
+In `Bundle=true` profiles, Sky imports `Target/Worker/CSS/Load.js`,
+`Target/Worker/Policy.js` and `Target/Worker/Register.js` as package imports; in
+other profiles, the shell pages load /Worker/CSS/Load.js, /Worker/Policy.js and
+/Worker/Register.js as separate static scripts. Reordering breaks worker
+registration under Trusted Types enforcement.
+
+Sky's shell pages set `window._WORKER` to /Worker.js?BASE_REMOTE=<origin>; the
+Worker reads `BASE_REMOTE` for logging and message-origin checks.
+
+### **Shared Origin Scope**
+
+The worker registers at the scope root, so one worker per origin serves every
+Sky page on that origin:
 
 ```mermaid
 graph LR
-    subgraph "Micro-Frontend Ecosystem"
-        MF1["Frontend App 1"]
-        MF2["Frontend App 2"]
-        MF3["Frontend App 3"]
-
-        MF1 --> SharedWorker["Worker Coordination Layer"]
-        MF2 --> SharedWorker
-        MF3 --> SharedWorker
+    subgraph "Sky pages on one origin"
+        P1["Shell page 1"]
+        P2["Shell page 2"]
+        P3["Shell page 3"]
     end
 
-    SharedWorker --> UnifiedCache["Unified Cache System"]
-    UnifiedCache --> Performance["Global Performance Optimization"]
+    P1 --> Worker["Service Worker<br/>scope /"]
+    P2 --> Worker
+    P3 --> Worker
+    Worker --> Cache["Core-&lt;INCREMENT&gt;<br/>Asset-&lt;INCREMENT&gt;"]
 ```
 
 ### **Progressive Enhancement Strategy**
 
-- **Level 1:** Basic functionality without Service Worker
-- **Level 2:** Enhanced performance with caching
-- **Level 3:** Advanced features with dynamic asset transformation
-- **Level 4:** Offline capabilities with sophisticated update management
+- **Level 1:** Basic functionality without a Service Worker.
+- **Level 2:** Registration and on-demand caching of navigations and static
+  assets.
+- **Level 3:** CSS interception through `_LOAD_CSS_WORKER` and `Skip=Intercept`.
+- **Level 4:** Offline navigation fallback through `Core-<INCREMENT>`.
 
 ---
 
-## Project Structure Overview
+## Project Structure 📁
 
-```
+```text
 Worker/
 ├── Source/
-│   ├── Worker.js                 # Main Service Worker implementation
-│   ├── Load.js                   # Client-side CSS loading coordination
-│   └── Register.js               # Service Worker registration & update management
+│   ├── Worker.ts                 # Main Service Worker implementation
+│   ├── Worker/
+│   │   ├── Policy.ts             # Trusted Types WorkerApplication policy
+│   │   ├── Policy/
+│   │   │   └── WorkerApplication.ts
+│   │   ├── CSS/
+│   │   │   └── Load.ts           # Client-side CSS link loader
+│   │   └── Register.ts           # Registration and update management
+│   ├── Telemetry/
+│   │   ├── Bridge.ts             # OTLP bridge barrel
+│   │   └── Bridge/
+│   │       ├── Configuration.ts
+│   │       ├── CaptureEvent.ts
+│   │       ├── CaptureSpan.ts
+│   │       ├── Initialize.ts
+│   │       ├── NowMs.ts
+│   │       ├── RandomHex.ts
+│   │       └── TraceIdentifier.ts
+│   ├── Export.ts                 # Export dialect and payload contracts
+│   ├── prepublishOnly.sh         # Rest Compile Source -> Target
+│   └── Run.sh                    # Dev loop (same compile)
+├── Test/                         # Vitest suites
 └── Documentation/
     └── GitHub/
-        └── DeepDive.md          # This comprehensive technical guide
+        ├── Architecture.md
+        ├── DeepDive.md           # This comprehensive technical guide
+        └── README.md
 ```
 
 ---
 
-## Ecosystem Integration Mapping
+## Ecosystem Integration 🌐
 
 Worker serves as the performance optimization layer for web applications in the
 Land ecosystem:
 
 ```mermaid
 graph TD
-    subgraph "Web Application Layer"
-        UI["User Interface"]
-        Business["Business Logic"]
+    subgraph "Sky Layer"
+        UI["Shell pages / Workbench layouts"]
+        REG["Worker/CSS/Load.js + Policy.js + Register.js"]
     end
 
-    subgraph "Performance Layer"
-        Worker["Worker Service"]
-        Cache["Intelligent Caching"]
+    subgraph "Worker"
+        SW["Service Worker<br/>scope /"]
+        CACHE["Core-&lt;INCREMENT&gt;<br/>Asset-&lt;INCREMENT&gt;"]
     end
 
-    subgraph "Infrastructure Layer"
-        CDN["Content Delivery"]
-        Origin["Origin Server"]
+    subgraph "Host"
+        REST["Rest compiled tree<br/>/Static/Application/*"]
+        MOUNTAIN["Mountain<br/>app origin + events"]
     end
 
-    UI --> Worker
-    Business --> Worker
-    Worker --> Cache
-    Worker --> CDN
-    Cache --> Origin
+    UI --> REG --> SW --> CACHE
+    SW -->|"network-first navigation"| MOUNTAIN
+    SW -->|"cache-first /Static/Application/*"| REST
+    MOUNTAIN --> UI
 ```
 
-This architecture ensures that Worker provides maximal performance benefits
-while maintaining robust fallback capabilities and seamless integration with the
-broader Land ecosystem.
+Worker does not own assets or events: Sky registers it, Rest supplies the
+compiled `/Static/Application/*` tree that it caches, and Mountain serves the
+application origin. Worker is independent of the active route; the same worker
+serves every Sky shell on the origin.
 
 ---
 
-## Concrete Service Worker Architecture
+## Service Worker Architecture 🏗️
 
 ```mermaid
 graph TD
     subgraph "Worker Service Layer"
-        ServiceWorker["Service Worker<br/>Main Implementation"]
-        CacheSystem["Cache System<br/>Multi-Tier Storage"]
-        Interception["Interception Logic<br/>Request Handling"]
-        CSSLoading["CSS Loading System<br/>Dynamic Transformation"]
+        ServiceWorker["Source/Worker.ts<br/>install / activate / fetch / message"]
+        CacheSystem["Cache Storage<br/>Core-&lt;INCREMENT&gt; / Asset-&lt;INCREMENT&gt;"]
+        Interception["Fetch Interception<br/>navigation / Skip=Intercept / CSS / assets"]
+        CSSLoading["Source/Worker/CSS/Load.ts<br/>_LOAD_CSS_WORKER"]
 
         ServiceWorker --> CacheSystem
         ServiceWorker --> Interception
@@ -343,18 +450,20 @@ graph TD
     end
 
     subgraph "Client Integration"
-        LoadJS["Load.js<br/>Client-Side Coordination"]
-        RegisterJS["Register.js<br/>Service Worker Registration"]
+        LoadJS["Source/Worker/CSS/Load.ts"]
+        RegisterJS["Source/Worker/Register.ts"]
+        PolicyJS["Source/Worker/Policy.ts"]
         Browser["Browser Environment"]
 
         LoadJS --> Browser
         RegisterJS --> Browser
+        PolicyJS --> RegisterJS
         Browser --> ServiceWorker
     end
 
     subgraph "Caching Strategies"
-        CoreCache["Core Cache<br/>Network-First Strategy"]
-        AssetCache["Asset Cache<br/>Cache-First Strategy"]
+        CoreCache["Core-&lt;INCREMENT&gt;<br/>Network-First Strategy"]
+        AssetCache["Asset-&lt;INCREMENT&gt;<br/>Cache-First Strategy"]
 
         CacheSystem --> CoreCache
         CacheSystem --> AssetCache
@@ -363,28 +472,29 @@ graph TD
 
 #### Service Worker Integration Table
 
-| Component          | Worker Integration     | Caching Strategy | Performance Impact         |
-| :----------------- | :--------------------- | :--------------- | :------------------------- |
-| Application Shell  | Core Cache             | Network-First    | Critical path optimization |
-| Static Assets      | Asset Cache            | Cache-First      | Performance enhancement    |
-| CSS Files          | Dynamic Transformation | Special handling | Efficient loading          |
-| JavaScript Modules | Standard caching       | Network-First    | Compatibility focus        |
+| Component         | Worker Integration                     | Caching Strategy                | Notes                                           |
+| :---------------- | :------------------------------------- | :------------------------------ | :---------------------------------------------- |
+| Application shell | `Core-<INCREMENT>`                     | Network-first                   | Cache fallback; `503` text when both fail       |
+| Static assets     | `Asset-<INCREMENT>`                    | Cache-first                     | `/Static/Application/*`; `504`/`503` on failure |
+| CSS files         | CSS interception + `Asset-<INCREMENT>` | JS module, then cache-first CSS | `Skip=Intercept`                                |
+| `Skip=Intercept`  | `Asset-<INCREMENT>`                    | Cache-first                     | Actual CSS or asset content                     |
+| Other requests    | None                                   | Browser default                 | Fetch handler returns without `respondWith`     |
 
 ### Component Block Map
 
 ```mermaid
 graph TB
     subgraph "Worker Architecture Blocks"
-        ServiceWorker["Service Worker<br/>Main Implementation"]
-        CacheSystem["Cache System<br/>Multi-Tier Storage"]
-        Interception["Interception Logic<br/>Request Handling"]
-        ClientScripts["Client Scripts<br/>Browser Integration"]
+        ServiceWorker["Source/Worker.ts<br/>Main Implementation"]
+        CacheSystem["Cache Storage<br/>Core-&lt;INCREMENT&gt; / Asset-&lt;INCREMENT&gt;"]
+        Interception["Fetch Interception<br/>Request Handling"]
+        ClientScripts["Client Scripts<br/>Register.ts / Policy.ts / CSS/Load.ts"]
     end
 
     subgraph "External Dependencies"
         Browser["Browser APIs"]
-        WebApp["Web Application"]
-        Network["Network Resources"]
+        WebApp["Sky pages"]
+        Network["Application origin"]
     end
 
     Browser --> ServiceWorker
@@ -402,25 +512,118 @@ graph TB
 sequenceDiagram
     participant Browser as Browser
     participant ServiceWorker as Service Worker
-    participant ClientScripts as Client Scripts
+    participant ClientScripts as CSS/Load.ts
     participant Network as Network
 
     Browser->>ServiceWorker: GET /Static/Application/component.css
-    ServiceWorker->>ServiceWorker: Detect CSS import pattern
+    ServiceWorker->>ServiceWorker: Detect CSS request without Skip=Intercept
     ServiceWorker->>Browser: Respond with generated JavaScript module
-    Browser->>ClientScripts: Execute module
-    ClientScripts->>Browser: Create <link> with ?Skip=Intercept
+    Browser->>ClientScripts: Execute module, call _LOAD_CSS_WORKER
+    ClientScripts->>Browser: Append <link href="...?Skip=Intercept">
     Browser->>ServiceWorker: GET /Static/Application/component.css?Skip=Intercept
-    ServiceWorker->>Network: Fetch actual CSS content
+    ServiceWorker->>Network: Fetch on cache miss in Asset-&lt;INCREMENT&gt;
     Network->>ServiceWorker: Return CSS
     ServiceWorker->>Browser: Serve CSS content
 ```
 
-### Performance Characteristics
+### Behavioral Characteristics
 
-| Metric               | Worker Performance | Without Worker | Improvement             |
-| :------------------- | :----------------- | :------------- | :---------------------- |
-| CSS Loading Time     | ~15-65ms           | ~50-200ms      | ~70% faster             |
-| Cache Hit Ratio      | >95%               | N/A            | Significant improvement |
-| Offline Availability | Full application   | Limited        | Major enhancement       |
-| Bandwidth Usage      | ~60% reduction     | Baseline       | Significant savings     |
+| Aspect                | Behavior                                                                 |
+| :-------------------- | :----------------------------------------------------------------------- |
+| Navigation offline    | `Core-<INCREMENT>` fallback, then a `503` text response                  |
+| Static asset offline  | Cache hit when previously cached; otherwise `503` or `504`               |
+| CSS load              | JS module -> `<link>` -> `Skip=Intercept` cache-first                    |
+| Cache growth          | Per-increment caches; no TTL or eviction; removed on the next activation |
+| Production telemetry  | None; the OTLP bridge is not imported when `__DEV__` is false            |
+| Development telemetry | OTLP spans to the collector /v1/traces endpoint                          |
+
+---
+
+## Telemetry 📡
+
+Telemetry is OTLP only and development-opt-in.
+
+- `Source/Worker.ts` lazily imports `Source/Telemetry/Bridge.ts` only when
+  `__DEV__` is true and calls `Initialize()`.
+- `Source/Telemetry/Bridge.ts` re-exports `CaptureEvent`, `CaptureSpan`,
+  `Initialize` and `TraceIdentifier`.
+- `CaptureSpan(Name, StartMs, EndMs, Attributes?)` POSTs one `resourceSpans`
+  payload to the collector's /v1/traces endpoint with millisecond-to-nanosecond
+  timestamps; status code is `2` when `Name` contains `error`, else `1`.
+- `CaptureEvent(Name, Properties?)` emits a zero-duration OTLP span named `Name`
+  with stringified properties.
+- `Initialize()` emits `land:worker:session:start` with `scope` set to
+  `self.location.pathname` or `"unknown"`.
+- `TraceIdentifier()` caches one 32-hex-character trace id per worker.
+- `Source/Worker.ts` emits `land:worker:install` and `land:worker:activate`
+  events when `__DEV__` is true.
+- `Source/Telemetry/Bridge/Configuration.ts` reads `Capture`, `Emit` and `Pipe`
+  once at module load. `Capture` and `Emit` are enabled unless literally
+  `"false"`; `Pipe` defaults to `http://127.0.0.1:4318`; an empty `Pipe`
+  disables sending. Sending also requires `__DEV__`.
+- Land's shared telemetry environment sets `Capture=false` and `Emit=false`, so
+  telemetry stays off unless explicitly opted in.
+- The bridge does not retry, batch or report failures; `fetch` promises are
+  discarded.
+
+---
+
+## Build 🔧
+
+- `pnpm prepublishOnly` runs `sh Source/prepublishOnly.sh`: it sources the
+  shared Rest binary resolver, resolves the Rest binary, and runs
+  `Rest Compile --Input Source --Output Target --Module esmodule --Target esnext --Exclude "node_modules,.d.ts,/test/"`.
+- `Rest Compile` is the OXC compiler. It folds the `__DEV__` and `__INCREMENT__`
+  provider values into the emitted JavaScript as literals, so `Target/` carries
+  no bare identifiers.
+- `pnpm Run` runs `sh Source/Run.sh`, which delegates to the same
+  `Source/prepublishOnly.sh` compile.
+- `Source/Run.sh` and `Source/prepublishOnly.sh` are Worker's own scripts;
+  Maintain owns the build/update/format CLI.
+- `pnpm test` runs `vitest --run` over the suites in `Test/`
+  (`Test/Worker.test.ts`, `Test/Register.test.ts`, `Test/Load.test.ts`,
+  `Test/Policy.test.ts`, `Test/Telemetry.test.ts`, `Test/Telemetry.Dev.test.ts`,
+  `Test/Boundary.test.ts`).
+- `pnpm type-check` runs `tsc --noEmit -p tsconfig.check.json`.
+- `package.json` declares no runtime dependencies; development dependencies
+  include `@codeeditorland/rest`, `@types/serviceworker`,
+  `@types/trusted-types`, `ulid` and `vitest`.
+
+---
+
+## Configuration ⚙️
+
+| Variable         | Default                  | Description                                                                   |
+| :--------------- | :----------------------- | :---------------------------------------------------------------------------- |
+| `__DEV__`        | folded by `Rest Compile` | Build-time define; true in development builds, false in production            |
+| `__INCREMENT__`  | `"Initial"`              | Build-time define used in `Core-`/`Asset-` cache names and log prefixes       |
+| `Capture`        | enabled unless `"false"` | Master telemetry switch in `Source/Telemetry/Bridge/Configuration.ts`         |
+| `Emit`           | enabled unless `"false"` | OTLP emit switch                                                              |
+| `Pipe`           | `http://127.0.0.1:4318`  | OTLP/HTTP collector base URL; an empty value disables sending                 |
+| `BASE_REMOTE`    | worker origin            | Query parameter of the worker URL; used for logging and message-origin checks |
+| `window._WORKER` | `/Worker.js`             | Worker script path read by `Source/Worker/Register.ts`                        |
+| `TierShim`       | `None`                   | Shim-layer selector; Worker has no shim-specific modules                      |
+
+---
+
+## Related Documentation 📖
+
+- [Architecture.md](./Architecture.md) - caching, CSS interception, lifecycle
+  and client scripts
+- [`Sky`](https://github.com/CodeEditorLand/Sky/tree/Current/Documentation/GitHub/Architecture.md) -
+  UI layer (`Worker` consumer)
+- [`Wind`](https://github.com/CodeEditorLand/Wind/tree/Current/Documentation/GitHub/Architecture.md) -
+  Service layer (`Worker` integration)
+- [`Rest`](https://github.com/CodeEditorLand/Rest/tree/Current/Documentation/GitHub/Architecture.md) -
+  Compiler that produces `Target/`
+- [BuildPipeline](https://github.com/CodeEditorLand/Land/tree/Current/Documentation/GitHub/BuildPipeline.md) -
+  Build pipeline
+- [Polyfills](https://github.com/CodeEditorLand/Land/tree/Current/Documentation/GitHub/Polyfills.md) -
+  Polyfill layers
+
+---
+
+**Project Maintainers:** Source Open
+([Source/Open@Editor.Land](mailto:Source/Open@Editor.Land)) |
+[GitHub Repository](https://github.com/CodeEditorLand/Worker) |
+[Report an Issue](https://github.com/CodeEditorLand/Worker/issues)
