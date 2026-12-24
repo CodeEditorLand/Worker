@@ -25,7 +25,7 @@
 
 import type { TrustedTypePolicyFactory } from "trusted-types";
 
-import type { WorkerApplication } from "../Worker/Policy.js";
+import type WorkerApplication from "./Policy/WorkerApplication.js";
 
 declare global {
 	interface Window {

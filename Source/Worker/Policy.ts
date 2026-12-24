@@ -5,7 +5,7 @@
  *
  * ## Contract
  *
- * - `WorkerApplication`: policy shape with `name` and `createScriptURL(input)`.
+ * - `WorkerApplication`: policy shape with `name` and `createScriptURL(input)`, declared in `Policy/WorkerApplication.ts`.
  * - IIFE: when `window.trustedTypes.createPolicy` exists, creates policy `"WorkerApplication"` and stores it at `window._POLICY_WORKER.WorkerApplication`.
  * - `createScriptURL` accepts only root-relative paths matching `^\/[^\\:/][^\\:]*\.(js|mjs)(\?.*)?$` and returns them unchanged; rejects anything else by throwing `TypeError`.
  * - `MUST` run before `Register.ts` reads `window._POLICY_WORKER.WorkerApplication`.
@@ -18,16 +18,9 @@
  * - Does not adopt or validate a policy created elsewhere; it only warns that one exists.
  */
 
-import type {
-	TrustedTypePolicy,
-	TrustedTypePolicyFactory,
-} from "trusted-types";
+import type { TrustedTypePolicyFactory } from "trusted-types";
 
-/** Trusted Types policy shape used to mint the service worker script URL. */
-export interface WorkerApplication extends Pick<TrustedTypePolicy, "name"> {
-	/** Returns `input` when it is a root-relative `.js`/`.mjs` URL, otherwise throws `TypeError`. */
-	createScriptURL(input: string, ...args: any[]): TrustedScriptURL;
-}
+import type WorkerApplication from "./Policy/WorkerApplication.js";
 
 declare global {
 	interface Window {
