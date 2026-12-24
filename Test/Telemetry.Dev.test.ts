@@ -14,7 +14,7 @@
  *
  * ## Limits
  *
- * - Compiles `Source/Telemetry/Bridge.ts` with the Rest compiler into a temporary directory with `__DEV__=true` and imports the emitted module so the development branch can run while `vitest.config.ts` keeps `__DEV__=false` for the production suite.
+ * - Compiles `Source/Telemetry` (the `Bridge.ts` barrel and its `Bridge/*.ts` leaves) with the Rest compiler into a temporary directory with `__DEV__=true` and imports the emitted barrel so the development branch can run while `vitest.config.ts` keeps `__DEV__=false` for the production suite.
  * - Does not perform a real HTTP request; `fetch` is stubbed.
  */
 
@@ -32,7 +32,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 const Root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-const BridgeSource = path.join(Root, "Source/Telemetry/Bridge.ts");
+const TelemetrySource = path.join(Root, "Source/Telemetry");
 
 const RestBinary = path.resolve(
 	Root,
@@ -59,9 +59,11 @@ async function LoadBridge(
 
 	const Output = path.join(Directory, "Output");
 
-	fs.mkdirSync(path.join(Input, "Telemetry"), { recursive: true });
+	fs.mkdirSync(Input, { recursive: true });
 
-	fs.copyFileSync(BridgeSource, path.join(Input, "Telemetry/Bridge.ts"));
+	fs.cpSync(TelemetrySource, path.join(Input, "Telemetry"), {
+		recursive: true,
+	});
 
 	execFileSync(
 		RestBinary,
@@ -105,14 +107,27 @@ async function LoadBridge(
 
 	const Compiled = path.join(Output, "Telemetry/Bridge.js");
 
-	// The bridge reads `import.meta.env[Key]` dynamically, which a Rest
+	// The bridge leaves read `import.meta.env[Key]` dynamically, which a Rest
 	// `--Define import.meta.env.Key` rule cannot fold; inject this case's
-	// environment before the module's first read.
-	fs.writeFileSync(
-		Compiled,
+	// environment before each emitted module's first read (dependencies
+	// evaluate before the barrel body, so every leaf carries the assignment).
+	const PrependEnv = (Directory: string): void => {
+		for (const Entry of fs.readdirSync(Directory, { withFileTypes: true })) {
+			const Full = path.join(Directory, Entry.name);
 
-		`import.meta.env = ${JSON.stringify(Env)};\n${fs.readFileSync(Compiled, "utf8")}`,
-	);
+			if (Entry.isDirectory()) {
+				PrependEnv(Full);
+			} else if (Entry.name.endsWith(".js")) {
+				fs.writeFileSync(
+					Full,
+
+					`import.meta.env = ${JSON.stringify(Env)};\n${fs.readFileSync(Full, "utf8")}`,
+				);
+			}
+		}
+	};
+
+	PrependEnv(path.join(Output, "Telemetry"));
 
 	return await import(`${pathToFileURL(Compiled).href}?${++Counter}`);
 }
