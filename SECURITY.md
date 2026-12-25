@@ -54,18 +54,18 @@ not limited to):**
 - **Information Disclosure:** If an Element improperly exposes sensitive user
   data, configuration details, or system information.
 - **Cross-Site Scripting (XSS):** Particularly relevant for UI-focused Elements
-  (like `Sky` or `Wind`'s preload environment if it renders HTML content) where
+  (like [`Sky`][Sky] 🌌 or [`Wind`][Wind] 🍃's preload environment if it renders HTML content) where
   untrusted data could be injected into web views.
 - **Denial of Service (DoS):** If an Element can be made unresponsive or crash
   due to specially crafted input or excessive resource consumption.
 - **Path Traversal/Arbitrary File Access:** For Elements interacting with the
-  filesystem (like `Mountain`'s FS handlers), ensuring that path inputs are
+  filesystem (like [`Mountain`][Mountain] ⛰️'s FS handlers), ensuring that path inputs are
   properly sanitized.
 - **Insecure IPC/Communication:** For Elements involved in inter-process
-  communication (`Vine`, `Track`, `Echo`, `Mist`), vulnerabilities in the
+  communication ([`Vine`][Vine] 🌿, `Track`, [`Echo`][Echo] 📣, [`Mist`][Mist] 🌫️), vulnerabilities in the
   protocol or handling of messages.
 - **Sandbox Escapes:** For Elements designed to run untrusted code (like
-  `Cocoon` or a future `Grove`), vulnerabilities that allow code to escape its
+  [`Cocoon`][Cocoon] 🦋 or a future [`Grove`][Grove] 🌳), vulnerabilities that allow code to escape its
   intended sandbox.
 - **Authentication/Authorization Flaws:** If any Element implements access
   control mechanisms, flaws in these systems.
@@ -108,7 +108,7 @@ Please make sure your email includes:
     if known, the affected Element. Example:
     `Security Vulnerability Report: [Element Name] - [Brief Vulnerability Type]`
 2.  **Element Name:** The specific Land Element repository this vulnerability
-    pertains to (e.g., "Wind", "Mountain", "Cocoon").
+    pertains to (e.g., "[Wind][Wind] 🍃", "[Mountain][Mountain] ⛰️", "[Cocoon][Cocoon] 🦋").
 3.  **Affected Version(s):** The specific version(s) or commit hash(es) of the
     Element where the vulnerability was identified.
 4.  **Vulnerability Type:** A classification of the vulnerability (e.g., RCE,
@@ -214,3 +214,27 @@ process for any Land Ecosystem Element, please contact us at
 
 Thank you for your commitment to helping us make the Land Code Editor ecosystem
 more secure for everyone.
+
+---
+
+## Reference Links 🔗
+
+[Air]: https://GitHub.Com/CodeEditorLand/Air
+[Cache]: https://GitHub.Com/CodeEditorLand/Cache
+[Cocoon]: https://GitHub.Com/CodeEditorLand/Cocoon
+[Common]: https://GitHub.Com/CodeEditorLand/Common
+[Echo]: https://GitHub.Com/CodeEditorLand/Echo
+[Editor]: https://GitHub.Com/DependencyCodeEditorLand/Editor
+[Exchange]: https://GitHub.Com/CodeEditorLand/Exchange
+[Grove]: https://GitHub.Com/CodeEditorLand/Grove
+[Land]: https://GitHub.Com/CodeEditorLand/Land
+[Maintain]: https://GitHub.Com/CodeEditorLand/Maintain
+[Mist]: https://GitHub.Com/CodeEditorLand/Mist
+[Mountain]: https://GitHub.Com/CodeEditorLand/Mountain
+[Rest]: https://GitHub.Com/CodeEditorLand/Rest
+[SideCar]: https://GitHub.Com/CodeEditorLand/SideCar
+[Sky]: https://GitHub.Com/CodeEditorLand/Sky
+[Vine]: https://GitHub.Com/CodeEditorLand/Vine
+[Water]: https://GitHub.Com/CodeEditorLand/Water
+[Wind]: https://GitHub.Com/CodeEditorLand/Wind
+[Worker]: https://GitHub.Com/CodeEditorLand/Worker

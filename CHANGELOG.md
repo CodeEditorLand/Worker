@@ -1,13 +1,13 @@
 # Changelog - Worker
 
-Worker is our service-worker / web-worker layer for the renderer - the bundle
+[Worker][Worker] 🍩 is our service-worker / web-worker layer for the renderer - the bundle
 that handles background processing and shim caching for Wind/Sky. This file
 records what we built in our voice, version by version. Format adapted from
 [Keep a Changelog](https://keepachangelog.com/).
 
 ## [v2.1] - Full Workbench Lift (April 2026)
 
-We tightened Worker's service-worker registration and brought the ESBuild config
+We tightened [Worker][Worker] 🍩's service-worker registration and brought the ESBuild config
 in line with the bundled-electron profile.
 
 ### Added
@@ -52,7 +52,7 @@ and the production minification both landed here.
   2026-02-20). The SW was claiming and re-claiming on every reload; version
   tracking gave it a stable identity across page lifetimes.
 - **Workbench fixes** (`383bea0`, `fdc1d49`, 2026-02-13/14) - the renderer side
-  learned to talk to the new Worker bundle cleanly during the editor-launch boot
+  learned to talk to the new [Worker][Worker] 🍩 bundle cleanly during the editor-launch boot
   path.
 
 ### Changed
@@ -91,7 +91,7 @@ that everything else builds on.
   we wanted.
 - **Service-worker security and version tracking** (`36b0ada`, 2025-05-03).
 - **Generated web-worker bundle for extension-host communication** (`0e69a1c`,
-  2025-05-21). The Worker bundle Cocoon's renderer-side shim consumes.
+  2025-05-21). The Worker bundle [Cocoon][Cocoon] 🦋's renderer-side shim consumes.
 
 ### Changed
 
@@ -117,3 +117,27 @@ that everything else builds on.
 Repository scaffolded across **April 2025** as a 67-commit setup push (mostly
 squash + Dependabot). No published worker implementation yet - the
 implementation arrived in v1.0 above.
+
+---
+
+## Reference Links 🔗
+
+[Air]: https://GitHub.Com/CodeEditorLand/Air
+[Cache]: https://GitHub.Com/CodeEditorLand/Cache
+[Cocoon]: https://GitHub.Com/CodeEditorLand/Cocoon
+[Common]: https://GitHub.Com/CodeEditorLand/Common
+[Echo]: https://GitHub.Com/CodeEditorLand/Echo
+[Editor]: https://GitHub.Com/DependencyCodeEditorLand/Editor
+[Exchange]: https://GitHub.Com/CodeEditorLand/Exchange
+[Grove]: https://GitHub.Com/CodeEditorLand/Grove
+[Land]: https://GitHub.Com/CodeEditorLand/Land
+[Maintain]: https://GitHub.Com/CodeEditorLand/Maintain
+[Mist]: https://GitHub.Com/CodeEditorLand/Mist
+[Mountain]: https://GitHub.Com/CodeEditorLand/Mountain
+[Rest]: https://GitHub.Com/CodeEditorLand/Rest
+[SideCar]: https://GitHub.Com/CodeEditorLand/SideCar
+[Sky]: https://GitHub.Com/CodeEditorLand/Sky
+[Vine]: https://GitHub.Com/CodeEditorLand/Vine
+[Water]: https://GitHub.Com/CodeEditorLand/Water
+[Wind]: https://GitHub.Com/CodeEditorLand/Wind
+[Worker]: https://GitHub.Com/CodeEditorLand/Worker

@@ -19,10 +19,10 @@
 
 ---
 
-# **Worker**&#x2001;🍩&#x2001;Deep Dive & Architecture
+# [**Worker**][Worker] 🍩&#x2001;Deep Dive & Architecture
 
-**Worker** provides the technical foundation for implementing Service Worker
-functionality within the Land project. **Worker** serves as the performance
+[**Worker**][Worker] 🍩 provides the technical foundation for implementing Service Worker
+functionality within the Land project. [**Worker**][Worker] 🍩 serves as the performance
 optimization layer that provides intelligent caching, dynamic CSS loading, and
 offline capabilities for web applications.
 
@@ -288,7 +288,7 @@ logic and the system reaches a fixed point.
   `window._POLICY_WORKER.WorkerApplication.createScriptURL(Path)` when
   `window.trustedTypes` exists. A missing policy is logged and swallowed, and
   the worker is not registered.
-- **CSP:** Sky's shared policy declares `trusted-types` including
+- **CSP:** [Sky][Sky] 🌌's shared policy declares `trusted-types` including
   `WorkerApplication`, matching the policy name this Element creates.
 - **Policy limits:** the policy creates only `createScriptURL`; it accepts any
   root-relative `.js`/`.mjs` path, including `..` segments.
@@ -317,27 +317,27 @@ logic and the system reaches a fixed point.
 
 ## Integration Patterns 🔗
 
-### **Sky Registration**
+### **[Sky][Sky] 🌌 Registration**
 
-Sky loads the Worker scripts in a fixed order:
+[Sky][Sky] 🌌 loads the Worker scripts in a fixed order:
 
 1. `Source/Worker/CSS/Load.ts` installs `window._LOAD_CSS_WORKER`.
 2. `Source/Worker/Policy.ts` creates the `WorkerApplication` policy.
 3. `Source/Worker/Register.ts` registers the worker using that policy.
 
-In `Bundle=true` profiles, Sky imports `Target/Worker/CSS/Load.js`,
+In `Bundle=true` profiles, [Sky][Sky] 🌌 imports `Target/Worker/CSS/Load.js`,
 `Target/Worker/Policy.js` and `Target/Worker/Register.js` as package imports; in
 other profiles, the shell pages load /Worker/CSS/Load.js, /Worker/Policy.js and
 /Worker/Register.js as separate static scripts. Reordering breaks worker
 registration under Trusted Types enforcement.
 
-Sky's shell pages set `window._WORKER` to /Worker.js?BASE_REMOTE=<origin>; the
+[Sky][Sky] 🌌's shell pages set `window._WORKER` to /Worker.js?BASE_REMOTE=<origin>; the
 Worker reads `BASE_REMOTE` for logging and message-origin checks.
 
 ### **Shared Origin Scope**
 
 The worker registers at the scope root, so one worker per origin serves every
-Sky page on that origin:
+[Sky][Sky] 🌌 page on that origin:
 
 ```mermaid
 graph LR
@@ -427,10 +427,10 @@ graph TD
     MOUNTAIN --> UI
 ```
 
-Worker does not own assets or events: Sky registers it, Rest supplies the
-compiled `/Static/Application/*` tree that it caches, and Mountain serves the
-application origin. Worker is independent of the active route; the same worker
-serves every Sky shell on the origin.
+[Worker][Worker] 🍩 does not own assets or events: [Sky][Sky] 🌌 registers it, [Rest][Rest] ⛱️ supplies the
+compiled `/Static/Application/*` tree that it caches, and [Mountain][Mountain] ⛰️ serves the
+application origin. [Worker][Worker] 🍩 is independent of the active route; the same worker
+serves every [Sky][Sky] 🌌 shell on the origin.
 
 ---
 
@@ -571,15 +571,15 @@ Telemetry is OTLP only and development-opt-in.
 ## Build 🔧
 
 - `pnpm prepublishOnly` runs `sh Source/prepublishOnly.sh`: it sources the
-  shared Rest binary resolver, resolves the Rest binary, and runs
+  shared [Rest][Rest] ⛱️ binary resolver, resolves the [Rest][Rest] ⛱️ binary, and runs
   `Rest Compile --Input Source --Output Target --Module esmodule --Target esnext --Exclude "node_modules,.d.ts,/test/"`.
 - `Rest Compile` is the OXC compiler. It folds the `__DEV__` and `__INCREMENT__`
   provider values into the emitted JavaScript as literals, so `Target/` carries
   no bare identifiers.
 - `pnpm Run` runs `sh Source/Run.sh`, which delegates to the same
   `Source/prepublishOnly.sh` compile.
-- `Source/Run.sh` and `Source/prepublishOnly.sh` are Worker's own scripts;
-  Maintain owns the build/update/format CLI.
+- `Source/Run.sh` and `Source/prepublishOnly.sh` are [Worker][Worker] 🍩's own scripts;
+  [Maintain][Maintain] 💪🏻 owns the build/update/format CLI.
 - `pnpm test` runs `vitest --run` over the suites in `Test/`
   (`Test/Worker.test.ts`, `Test/Register.test.ts`, `Test/Load.test.ts`,
   `Test/Policy.test.ts`, `Test/Telemetry.test.ts`, `Test/Telemetry.Dev.test.ts`,
@@ -602,7 +602,7 @@ Telemetry is OTLP only and development-opt-in.
 | `Pipe`           | `http://127.0.0.1:4318`  | OTLP/HTTP collector base URL; an empty value disables sending                 |
 | `BASE_REMOTE`    | worker origin            | Query parameter of the worker URL; used for logging and message-origin checks |
 | `window._WORKER` | `/Worker.js`             | Worker script path read by `Source/Worker/Register.ts`                        |
-| `TierShim`       | `None`                   | Shim-layer selector; Worker has no shim-specific modules                      |
+| `TierShim`       | `None`                   | Shim-layer selector; [Worker][Worker] 🍩 has no shim-specific modules                      |
 
 ---
 
@@ -610,11 +610,11 @@ Telemetry is OTLP only and development-opt-in.
 
 - [Architecture.md](./Architecture.md) - caching, CSS interception, lifecycle
   and client scripts
-- [`Sky`](https://github.com/CodeEditorLand/Sky/tree/Current/Documentation/GitHub/Architecture.md) -
-  UI layer (`Worker` consumer)
-- [`Wind`](https://github.com/CodeEditorLand/Wind/tree/Current/Documentation/GitHub/Architecture.md) -
-  Service layer (`Worker` integration)
-- [`Rest`](https://github.com/CodeEditorLand/Rest/tree/Current/Documentation/GitHub/Architecture.md) -
+- [`Sky`](https://github.com/CodeEditorLand/Sky/tree/Current/Documentation/GitHub/Architecture.md) 🌌 -
+  UI layer ([`Worker`][Worker] 🍩 consumer)
+- [`Wind`](https://github.com/CodeEditorLand/Wind/tree/Current/Documentation/GitHub/Architecture.md) 🍃 -
+  Service layer ([`Worker`][Worker] 🍩 integration)
+- [`Rest`](https://github.com/CodeEditorLand/Rest/tree/Current/Documentation/GitHub/Architecture.md) ⛱️ -
   Compiler that produces `Target/`
 - [BuildPipeline](https://github.com/CodeEditorLand/Land/tree/Current/Documentation/GitHub/BuildPipeline.md) -
   Build pipeline
@@ -627,3 +627,27 @@ Telemetry is OTLP only and development-opt-in.
 ([Source/Open@Editor.Land](mailto:Source/Open@Editor.Land)) |
 [GitHub Repository](https://github.com/CodeEditorLand/Worker) |
 [Report an Issue](https://github.com/CodeEditorLand/Worker/issues)
+
+---
+
+## Reference Links 🔗
+
+[Air]: https://GitHub.Com/CodeEditorLand/Air
+[Cache]: https://GitHub.Com/CodeEditorLand/Cache
+[Cocoon]: https://GitHub.Com/CodeEditorLand/Cocoon
+[Common]: https://GitHub.Com/CodeEditorLand/Common
+[Echo]: https://GitHub.Com/CodeEditorLand/Echo
+[Editor]: https://GitHub.Com/DependencyCodeEditorLand/Editor
+[Exchange]: https://GitHub.Com/CodeEditorLand/Exchange
+[Grove]: https://GitHub.Com/CodeEditorLand/Grove
+[Land]: https://GitHub.Com/CodeEditorLand/Land
+[Maintain]: https://GitHub.Com/CodeEditorLand/Maintain
+[Mist]: https://GitHub.Com/CodeEditorLand/Mist
+[Mountain]: https://GitHub.Com/CodeEditorLand/Mountain
+[Rest]: https://GitHub.Com/CodeEditorLand/Rest
+[SideCar]: https://GitHub.Com/CodeEditorLand/SideCar
+[Sky]: https://GitHub.Com/CodeEditorLand/Sky
+[Vine]: https://GitHub.Com/CodeEditorLand/Vine
+[Water]: https://GitHub.Com/CodeEditorLand/Water
+[Wind]: https://GitHub.Com/CodeEditorLand/Wind
+[Worker]: https://GitHub.Com/CodeEditorLand/Worker

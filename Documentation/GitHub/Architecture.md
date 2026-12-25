@@ -19,11 +19,11 @@
 
 ---
 
-# **Worker** Architecture
+# [**Worker**][Worker] 🍩 Architecture
 
-`Worker` is the service worker for `Land`.
+[`Worker`][Worker] 🍩 is the service worker for [`Land`][Land] 🏞️.
 
-- `Worker` implements asset caching and offline support.
+- [`Worker`][Worker] 🍩 implements asset caching and offline support.
 - It implements a dynamic CSS loading strategy.
 - It intercepts JS imports of CSS files.
 - It responds with JS modules that trigger `<link>` tag loading.
@@ -80,19 +80,19 @@ graph TB
 
 ## Overview 📋
 
-`Worker` is a standalone service worker script with no runtime dependencies.
+[`Worker`][Worker] 🍩 is a standalone service worker script with no runtime dependencies.
 
-- It provides caching for `Land`'s UI assets.
+- It provides caching for [`Land`][Land] 🏞️'s UI assets.
 - It implements a custom CSS import interceptor.
-- It is registered by `Sky` at application startup.
-- It is compiled by `Rest` from `Source/` to `Target/`.
+- It is registered by [`Sky`][Sky] 🌌 at application startup.
+- It is compiled by [`Rest`][Rest] ⛱️ from `Source/` to `Target/`.
 
 | Attribute    | Value                                        |
 | ------------ | -------------------------------------------- |
-| Language     | `TypeScript` (compiled by `Rest`)            |
+| Language     | `TypeScript` (compiled by [`Rest`][Rest] ⛱️)            |
 | Runtime      | `ServiceWorker` API (browser built-in)       |
 | Dependencies | None (zero runtime deps)                     |
-| Consumed by  | `Sky` (registered at startup)                |
+| Consumed by  | [`Sky`][Sky] 🌌 (registered at startup)                |
 | Build        | `Source/prepublishOnly.sh` -> `Rest Compile` |
 | Telemetry    | OTLP only, development-opt-in                |
 
@@ -163,7 +163,7 @@ graph TB
 
 ## Caching Strategy 📦
 
-`Worker` implements a two-tier caching strategy keyed by the build increment
+[`Worker`][Worker] 🍩 implements a two-tier caching strategy keyed by the build increment
 (`__INCREMENT__`, folded by `Rest Compile`). Cache names are `Core-<INCREMENT>`
 and `Asset-<INCREMENT>`; activation deletes every cache not named in `CACHE`.
 
@@ -229,7 +229,7 @@ Request static asset (/Static/Application/* or ?Skip=Intercept)
 
 ## Dynamic CSS Loading 🔬
 
-`Worker` implements a unique CSS loading strategy: `JavaScript` modules that
+[`Worker`][Worker] 🍩 implements a unique CSS loading strategy: `JavaScript` modules that
 `import 'styles.css'` are intercepted and served a JS module that calls
 `window._LOAD_CSS_WORKER`, which appends a `<link>` element.
 
@@ -267,8 +267,8 @@ CSS loads via native browser <link> element
 
 ### Two-Phase Loading ⚙️
 
-To avoid infinite interception (where `Worker` intercepts the CSS URL, returns
-JS, JS triggers a new CSS fetch that gets intercepted again), `Worker` uses a
+To avoid infinite interception (where [`Worker`][Worker] 🍩 intercepts the CSS URL, returns
+JS, JS triggers a new CSS fetch that gets intercepted again), [`Worker`][Worker] 🍩 uses a
 `?Skip=Intercept` query parameter:
 
 ```text
@@ -391,7 +391,7 @@ graph LR
 
 ## Client Scripts 🧩
 
-`Worker` provides client-side scripts for integration.
+[`Worker`][Worker] 🍩 provides client-side scripts for integration.
 
 ### `Source/Worker/Register.ts` 📋
 
@@ -491,7 +491,7 @@ Telemetry is OTLP only and development-opt-in. `Source/Worker.ts` imports
 | Tier: `TierShim=Own\|Preempt` | Tier: `TierShim=Proxy\|Replace` |
 | Engine prototype hooks        | Service routing + audit         |
 
-> This Element supports the `Land` deep-shim interception system. Gated behind
+> This Element supports the [`Land`][Land] 🏞️ deep-shim interception system. Gated behind
 > `TierShim` env var (default: `None` - zero overhead).
 >
 > **Worker shim architecture:** No shim-specific modules - service worker, not
@@ -501,11 +501,11 @@ Telemetry is OTLP only and development-opt-in. `Source/Worker.ts` imports
 
 ## Related Documentation 📖
 
-- [`Sky`](https://github.com/CodeEditorLand/Sky/tree/Current/Documentation/GitHub/Architecture.md) -
-  UI layer (`Worker` consumer)
-- [`Wind`](https://github.com/CodeEditorLand/Wind/tree/Current/Documentation/GitHub/Architecture.md) -
-  Service layer (`Worker` integration)
-- [`Rest`](https://github.com/CodeEditorLand/Rest/tree/Current/Documentation/GitHub/Architecture.md) -
+- [`Sky`](https://github.com/CodeEditorLand/Sky/tree/Current/Documentation/GitHub/Architecture.md) 🌌 -
+  UI layer ([`Worker`][Worker] 🍩 consumer)
+- [`Wind`](https://github.com/CodeEditorLand/Wind/tree/Current/Documentation/GitHub/Architecture.md) 🍃 -
+  Service layer ([`Worker`][Worker] 🍩 integration)
+- [`Rest`](https://github.com/CodeEditorLand/Rest/tree/Current/Documentation/GitHub/Architecture.md) ⛱️ -
   Compiler that produces `Target/`
 - [BuildPipeline](https://github.com/CodeEditorLand/Land/tree/Current/Documentation/GitHub/BuildPipeline.md) -
   Build pipeline
@@ -518,3 +518,27 @@ Telemetry is OTLP only and development-opt-in. `Source/Worker.ts` imports
 ([Source/Open@Editor.Land](mailto:Source/Open@Editor.Land)) |
 [GitHub Repository](https://github.com/CodeEditorLand/Worker) |
 [Report an Issue](https://github.com/CodeEditorLand/Worker/issues)
+
+---
+
+## Reference Links 🔗
+
+[Air]: https://GitHub.Com/CodeEditorLand/Air
+[Cache]: https://GitHub.Com/CodeEditorLand/Cache
+[Cocoon]: https://GitHub.Com/CodeEditorLand/Cocoon
+[Common]: https://GitHub.Com/CodeEditorLand/Common
+[Echo]: https://GitHub.Com/CodeEditorLand/Echo
+[Editor]: https://GitHub.Com/DependencyCodeEditorLand/Editor
+[Exchange]: https://GitHub.Com/CodeEditorLand/Exchange
+[Grove]: https://GitHub.Com/CodeEditorLand/Grove
+[Land]: https://GitHub.Com/CodeEditorLand/Land
+[Maintain]: https://GitHub.Com/CodeEditorLand/Maintain
+[Mist]: https://GitHub.Com/CodeEditorLand/Mist
+[Mountain]: https://GitHub.Com/CodeEditorLand/Mountain
+[Rest]: https://GitHub.Com/CodeEditorLand/Rest
+[SideCar]: https://GitHub.Com/CodeEditorLand/SideCar
+[Sky]: https://GitHub.Com/CodeEditorLand/Sky
+[Vine]: https://GitHub.Com/CodeEditorLand/Vine
+[Water]: https://GitHub.Com/CodeEditorLand/Water
+[Wind]: https://GitHub.Com/CodeEditorLand/Wind
+[Worker]: https://GitHub.Com/CodeEditorLand/Worker

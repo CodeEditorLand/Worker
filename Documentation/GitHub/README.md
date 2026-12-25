@@ -1,6 +1,6 @@
 # Worker - TypeScript Service Worker Element
 
-Worker provides the service worker runtime for CodeEditorLand: it caches the
+[Worker][Worker] 🍩 provides the service worker runtime for CodeEditorLand: it caches the
 workbench shell and `/Static/Application/*` assets, intercepts CSS module
 requests into a JavaScript module that loads a `<link>`, and provides navigation
 fallback.
@@ -48,7 +48,7 @@ Refer to [Architecture.md](./Architecture.md) for the layer map and
   `Source/Telemetry/Bridge.ts` only when `__DEV__` is true.
 - **Build scripts.** Worker keeps `Source/Run.sh` (delegates to the compile) and
   `Source/prepublishOnly.sh` (`Rest Compile --Input Source --Output Target`);
-  Maintain owns the build/update/format CLI.
+  [Maintain][Maintain] 💪🏻 owns the build/update/format CLI.
 
 ## Source map 🗺️
 
@@ -73,19 +73,19 @@ Refer to [Architecture.md](./Architecture.md) for the layer map and
 
 ## Boundaries 🚧
 
-- Sky owns registration: it loads the Worker's compiled CSS loader, Trusted
+- [Sky][Sky] 🌌 owns registration: it loads the Worker's compiled CSS loader, Trusted
   Types policy and registration scripts in that order, and sets `window._WORKER`
   with `BASE_REMOTE`. The sources are `Source/Worker/CSS/Load.ts`,
   `Source/Worker/Policy.ts` and `Source/Worker/Register.ts`.
-- Rest owns compilation: `Rest Compile` (OXC) compiles `Source/` to `Target/`
-  and folds `__DEV__` and `__INCREMENT__`; Worker has no runtime dependencies.
-- Mountain and Sky serve the `/Static/Application/*` tree that Worker caches;
-  Worker does not generate assets.
-- Worker does not handle requests outside navigations, `Skip=Intercept` and
+- [Rest][Rest] ⛱️ owns compilation: `Rest Compile` (OXC) compiles `Source/` to `Target/`
+  and folds `__DEV__` and `__INCREMENT__`; [Worker][Worker] 🍩 has no runtime dependencies.
+- [Mountain][Mountain] ⛰️ and [Sky][Sky] 🌌 serve the `/Static/Application/*` tree that Worker caches;
+  [Worker][Worker] 🍩 does not generate assets.
+- [Worker][Worker] 🍩 does not handle requests outside navigations, `Skip=Intercept` and
   `/Static/Application/*`; it leaves them to the browser.
 - Telemetry is OTLP only and development-opt-in; there is no analytics or
   tracking.
-- The service worker scope is `/`; one worker per origin serves every Sky page
+- The service worker scope is `/`; one worker per origin serves every [Sky][Sky] 🌌 page
   on that origin.
 
 ## Shim Compatibility ⚙️
@@ -111,3 +111,27 @@ Refer to [Architecture.md](./Architecture.md) for the layer map and
 ([Source/Open@Editor.Land](mailto:Source/Open@Editor.Land)) |
 [GitHub Repository](https://github.com/CodeEditorLand/Worker) |
 [Report an Issue](https://github.com/CodeEditorLand/Worker/issues)
+
+---
+
+## Reference Links 🔗
+
+[Air]: https://GitHub.Com/CodeEditorLand/Air
+[Cache]: https://GitHub.Com/CodeEditorLand/Cache
+[Cocoon]: https://GitHub.Com/CodeEditorLand/Cocoon
+[Common]: https://GitHub.Com/CodeEditorLand/Common
+[Echo]: https://GitHub.Com/CodeEditorLand/Echo
+[Editor]: https://GitHub.Com/DependencyCodeEditorLand/Editor
+[Exchange]: https://GitHub.Com/CodeEditorLand/Exchange
+[Grove]: https://GitHub.Com/CodeEditorLand/Grove
+[Land]: https://GitHub.Com/CodeEditorLand/Land
+[Maintain]: https://GitHub.Com/CodeEditorLand/Maintain
+[Mist]: https://GitHub.Com/CodeEditorLand/Mist
+[Mountain]: https://GitHub.Com/CodeEditorLand/Mountain
+[Rest]: https://GitHub.Com/CodeEditorLand/Rest
+[SideCar]: https://GitHub.Com/CodeEditorLand/SideCar
+[Sky]: https://GitHub.Com/CodeEditorLand/Sky
+[Vine]: https://GitHub.Com/CodeEditorLand/Vine
+[Water]: https://GitHub.Com/CodeEditorLand/Water
+[Wind]: https://GitHub.Com/CodeEditorLand/Wind
+[Worker]: https://GitHub.Com/CodeEditorLand/Worker
