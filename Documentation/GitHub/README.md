@@ -1,9 +1,9 @@
 # Worker - TypeScript Service Worker Element
 
-[Worker][Worker] 🍩 provides the service worker runtime for CodeEditorLand: it caches the
-workbench shell and `/Static/Application/*` assets, intercepts CSS module
-requests into a JavaScript module that loads a `<link>`, and provides navigation
-fallback.
+[Worker][Worker] 🍩 provides the service worker runtime for CodeEditorLand: it
+caches the workbench shell and `/Static/Application/*` assets, intercepts CSS
+module requests into a JavaScript module that loads a `<link>`, and provides
+navigation fallback.
 
 Refer to [Architecture.md](./Architecture.md) for the layer map and
 [DeepDive.md](./DeepDive.md) for module-level details.
@@ -73,20 +73,22 @@ Refer to [Architecture.md](./Architecture.md) for the layer map and
 
 ## Boundaries 🚧
 
-- [Sky][Sky] 🌌 owns registration: it loads the Worker's compiled CSS loader, Trusted
-  Types policy and registration scripts in that order, and sets `window._WORKER`
-  with `BASE_REMOTE`. The sources are `Source/Worker/CSS/Load.ts`,
-  `Source/Worker/Policy.ts` and `Source/Worker/Register.ts`.
-- [Rest][Rest] ⛱️ owns compilation: `Rest Compile` (OXC) compiles `Source/` to `Target/`
-  and folds `__DEV__` and `__INCREMENT__`; [Worker][Worker] 🍩 has no runtime dependencies.
-- [Mountain][Mountain] ⛰️ and [Sky][Sky] 🌌 serve the `/Static/Application/*` tree that Worker caches;
-  [Worker][Worker] 🍩 does not generate assets.
-- [Worker][Worker] 🍩 does not handle requests outside navigations, `Skip=Intercept` and
-  `/Static/Application/*`; it leaves them to the browser.
+- [Sky][Sky] 🌌 owns registration: it loads the Worker's compiled CSS loader,
+  Trusted Types policy and registration scripts in that order, and sets
+  `window._WORKER` with `BASE_REMOTE`. The sources are
+  `Source/Worker/CSS/Load.ts`, `Source/Worker/Policy.ts` and
+  `Source/Worker/Register.ts`.
+- [Rest][Rest] ⛱️ owns compilation: `Rest Compile` (OXC) compiles `Source/` to
+  `Target/` and folds `__DEV__` and `__INCREMENT__`; [Worker][Worker] 🍩 has no
+  runtime dependencies.
+- [Mountain][Mountain] ⛰️ and [Sky][Sky] 🌌 serve the `/Static/Application/*`
+  tree that Worker caches; [Worker][Worker] 🍩 does not generate assets.
+- [Worker][Worker] 🍩 does not handle requests outside navigations,
+  `Skip=Intercept` and `/Static/Application/*`; it leaves them to the browser.
 - Telemetry is OTLP only and development-opt-in; there is no analytics or
   tracking.
-- The service worker scope is `/`; one worker per origin serves every [Sky][Sky] 🌌 page
-  on that origin.
+- The service worker scope is `/`; one worker per origin serves every
+  [Sky][Sky] 🌌 page on that origin.
 
 ## Shim Compatibility ⚙️
 

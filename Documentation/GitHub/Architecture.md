@@ -80,7 +80,8 @@ graph TB
 
 ## Overview 📋
 
-[`Worker`][Worker] 🍩 is a standalone service worker script with no runtime dependencies.
+[`Worker`][Worker] 🍩 is a standalone service worker script with no runtime
+dependencies.
 
 - It provides caching for [`Land`][Land] 🏞️'s UI assets.
 - It implements a custom CSS import interceptor.
@@ -89,10 +90,10 @@ graph TB
 
 | Attribute    | Value                                        |
 | ------------ | -------------------------------------------- |
-| Language     | `TypeScript` (compiled by [`Rest`][Rest] ⛱️)            |
+| Language     | `TypeScript` (compiled by [`Rest`][Rest] ⛱️) |
 | Runtime      | `ServiceWorker` API (browser built-in)       |
 | Dependencies | None (zero runtime deps)                     |
-| Consumed by  | [`Sky`][Sky] 🌌 (registered at startup)                |
+| Consumed by  | [`Sky`][Sky] 🌌 (registered at startup)      |
 | Build        | `Source/prepublishOnly.sh` -> `Rest Compile` |
 | Telemetry    | OTLP only, development-opt-in                |
 
@@ -163,9 +164,10 @@ graph TB
 
 ## Caching Strategy 📦
 
-[`Worker`][Worker] 🍩 implements a two-tier caching strategy keyed by the build increment
-(`__INCREMENT__`, folded by `Rest Compile`). Cache names are `Core-<INCREMENT>`
-and `Asset-<INCREMENT>`; activation deletes every cache not named in `CACHE`.
+[`Worker`][Worker] 🍩 implements a two-tier caching strategy keyed by the build
+increment (`__INCREMENT__`, folded by `Rest Compile`). Cache names are
+`Core-<INCREMENT>` and `Asset-<INCREMENT>`; activation deletes every cache not
+named in `CACHE`.
 
 ### Cache Categories 🗺️
 
@@ -229,9 +231,9 @@ Request static asset (/Static/Application/* or ?Skip=Intercept)
 
 ## Dynamic CSS Loading 🔬
 
-[`Worker`][Worker] 🍩 implements a unique CSS loading strategy: `JavaScript` modules that
-`import 'styles.css'` are intercepted and served a JS module that calls
-`window._LOAD_CSS_WORKER`, which appends a `<link>` element.
+[`Worker`][Worker] 🍩 implements a unique CSS loading strategy: `JavaScript`
+modules that `import 'styles.css'` are intercepted and served a JS module that
+calls `window._LOAD_CSS_WORKER`, which appends a `<link>` element.
 
 ### CSS Import Interception 🗺️
 
@@ -267,9 +269,9 @@ CSS loads via native browser <link> element
 
 ### Two-Phase Loading ⚙️
 
-To avoid infinite interception (where [`Worker`][Worker] 🍩 intercepts the CSS URL, returns
-JS, JS triggers a new CSS fetch that gets intercepted again), [`Worker`][Worker] 🍩 uses a
-`?Skip=Intercept` query parameter:
+To avoid infinite interception (where [`Worker`][Worker] 🍩 intercepts the CSS
+URL, returns JS, JS triggers a new CSS fetch that gets intercepted again),
+[`Worker`][Worker] 🍩 uses a `?Skip=Intercept` query parameter:
 
 ```text
 Phase 1: JS module import('/Static/Application/styles.css')
@@ -491,8 +493,8 @@ Telemetry is OTLP only and development-opt-in. `Source/Worker.ts` imports
 | Tier: `TierShim=Own\|Preempt` | Tier: `TierShim=Proxy\|Replace` |
 | Engine prototype hooks        | Service routing + audit         |
 
-> This Element supports the [`Land`][Land] 🏞️ deep-shim interception system. Gated behind
-> `TierShim` env var (default: `None` - zero overhead).
+> This Element supports the [`Land`][Land] 🏞️ deep-shim interception system.
+> Gated behind `TierShim` env var (default: `None` - zero overhead).
 >
 > **Worker shim architecture:** No shim-specific modules - service worker, not
 > affected by engine hooks.

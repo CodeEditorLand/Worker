@@ -1,14 +1,14 @@
 # Changelog - Worker
 
-[Worker][Worker] 🍩 is our service-worker / web-worker layer for the renderer - the bundle
-that handles background processing and shim caching for Wind/Sky. This file
-records what we built in our voice, version by version. Format adapted from
-[Keep a Changelog](https://keepachangelog.com/).
+[Worker][Worker] 🍩 is our service-worker / web-worker layer for the renderer -
+the bundle that handles background processing and shim caching for Wind/Sky.
+This file records what we built in our voice, version by version. Format adapted
+from [Keep a Changelog](https://keepachangelog.com/).
 
 ## [v2.1] - Full Workbench Lift (April 2026)
 
-We tightened [Worker][Worker] 🍩's service-worker registration and brought the ESBuild config
-in line with the bundled-electron profile.
+We tightened [Worker][Worker] 🍩's service-worker registration and brought the
+ESBuild config in line with the bundled-electron profile.
 
 ### Added
 
@@ -52,8 +52,8 @@ and the production minification both landed here.
   2026-02-20). The SW was claiming and re-claiming on every reload; version
   tracking gave it a stable identity across page lifetimes.
 - **Workbench fixes** (`383bea0`, `fdc1d49`, 2026-02-13/14) - the renderer side
-  learned to talk to the new [Worker][Worker] 🍩 bundle cleanly during the editor-launch boot
-  path.
+  learned to talk to the new [Worker][Worker] 🍩 bundle cleanly during the
+  editor-launch boot path.
 
 ### Changed
 
@@ -91,7 +91,8 @@ that everything else builds on.
   we wanted.
 - **Service-worker security and version tracking** (`36b0ada`, 2025-05-03).
 - **Generated web-worker bundle for extension-host communication** (`0e69a1c`,
-  2025-05-21). The Worker bundle [Cocoon][Cocoon] 🦋's renderer-side shim consumes.
+  2025-05-21). The Worker bundle [Cocoon][Cocoon] 🦋's renderer-side shim
+  consumes.
 
 ### Changed
 

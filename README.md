@@ -39,14 +39,15 @@
 
 # [**Worker**][Worker] 🍩
 
-**Plane / Owner** - Product plane, owner [`Worker`][Worker] 🍩: the service worker runtime
-for [`Land`][Land] 🏞️; it caches navigations and `/Static/Application/*` assets, intercepts
-CSS module imports, and reads no `Research/Keys`, driver crates or `Research/`
-artifacts; boundary audited by `Maintain::Boundary` (`MaintainBoundary` /
-`ElementBoundary` gates) and `Test/Boundary.test.ts`.
+**Plane / Owner** - Product plane, owner [`Worker`][Worker] 🍩: the service
+worker runtime for [`Land`][Land] 🏞️; it caches navigations and
+`/Static/Application/*` assets, intercepts CSS module imports, and reads no
+`Research/Keys`, driver crates or `Research/` artifacts; boundary audited by
+`Maintain::Boundary` (`MaintainBoundary` / `ElementBoundary` gates) and
+`Test/Boundary.test.ts`.
 
-The `Service Worker` for [`Land`][Land] 🏞️ - asset caching, offline support, and dynamic
-CSS loading 🍩
+The `Service Worker` for [`Land`][Land] 🏞️ - asset caching, offline support, and
+dynamic CSS loading 🍩
 
 > **A workbench served over HTTP loses its shell the moment the network drops,
 > re-downloads every static asset on each boot, and cannot `import` a stylesheet
@@ -88,8 +89,8 @@ CSS import resolves as `JavaScript` while the real stylesheet still arrives as
 
 ## Overview 📋
 
-[**Worker**][Worker] 🍩 is the `Service Worker` of the [**Land**][Land] 🏞️ Code Editor. It runs in its
-own thread, outlives the page, and does four jobs:
+[**Worker**][Worker] 🍩 is the `Service Worker` of the [**Land**][Land] 🏞️ Code
+Editor. It runs in its own thread, outlives the page, and does four jobs:
 
 - **Cache the shell** - navigation requests are network-first into
   `Core-<INCREMENT>`; the network response is handed back immediately and the
@@ -314,8 +315,8 @@ sequenceDiagram
 `window._WORKER` defaults to `/Worker.js` when it is not a string. `Policy.js`
 must run before `Register.js`: with `Trusted Types` enforced, registration
 requires the `WorkerApplication` policy to exist. In `Bundle=true` profiles,
-[`Sky`][Sky] 🌌 imports `Target/Worker/CSS/Load.js`, `Target/Worker/Policy.js` and
-`Target/Worker/Register.js` as package imports instead of loading the
+[`Sky`][Sky] 🌌 imports `Target/Worker/CSS/Load.js`, `Target/Worker/Policy.js`
+and `Target/Worker/Register.js` as package imports instead of loading the
 `/Worker/*.js` scripts separately.
 
 ---
@@ -418,15 +419,15 @@ graph TB
 
 **Connection paths:**
 
-| Path                        | Protocol / Mechanism                                                           | Use Case                                        |
-| --------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
-| Page 📄 → `Register`        | `navigator.serviceWorker.register(URL, { scope: "/", type: "module" })`        | Install and activate the worker                 |
-| `Register` 🍩 → `Policy`    | `window._POLICY_WORKER.WorkerApplication.createScriptURL(Path)`                | `createScriptURL` allowlist for the worker path |
+| Path                                  | Protocol / Mechanism                                                           | Use Case                                        |
+| ------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
+| Page 📄 → `Register`                  | `navigator.serviceWorker.register(URL, { scope: "/", type: "module" })`        | Install and activate the worker                 |
+| `Register` 🍩 → `Policy`              | `window._POLICY_WORKER.WorkerApplication.createScriptURL(Path)`                | `createScriptURL` allowlist for the worker path |
 | [`Worker`][Worker] 🍩 → Network       | `fetch(Request)`                                                               | Navigation and cache misses                     |
 | [`Worker`][Worker] 🍩 → Cache Storage | `caches.open(Core-<INCREMENT> / Asset-<INCREMENT>)`                            | Read and write responses                        |
 | [`Worker`][Worker] 🍩 → Clients       | `Client.postMessage({ Version: "New" })`                                       | Tell open pages the increment changed           |
-| `Clients` 📨 → [`Worker`][Worker] 🍩     | `message` event; origin checked against `self.location.origin` / `BASE_REMOTE` | Accepted messages are logged in development     |
-| `Load.ts` 🔌 → [`Worker`][Worker] 🍩     | `fetch` with `?Skip=Intercept`                                                 | Second pass that returns the real stylesheet    |
+| `Clients` 📨 → [`Worker`][Worker] 🍩  | `message` event; origin checked against `self.location.origin` / `BASE_REMOTE` | Accepted messages are logged in development     |
+| `Load.ts` 🔌 → [`Worker`][Worker] 🍩  | `fetch` with `?Skip=Intercept`                                                 | Second pass that returns the real stylesheet    |
 | [`Worker`][Worker] 🍩 → OTLP          | `fetch` to `<Pipe>/v1/traces`                                                  | Dev-only telemetry                              |
 
 ---
@@ -487,26 +488,28 @@ Worker/
 
 ## In the Land Project 🔌
 
-[**Worker**][Worker] 🍩 is the `Service Worker` of the [**Land**][Land] 🏞️ Code Editor. [**Sky**][Sky] 🌌
-registers it from the workbench page, it intercepts same-origin fetches, and it
-serves the application shell, the `/Static/Application/*` assets and the
-CSS-as-`JavaScript` shims the workbench imports.
+[**Worker**][Worker] 🍩 is the `Service Worker` of the [**Land**][Land] 🏞️ Code
+Editor. [**Sky**][Sky] 🌌 registers it from the workbench page, it intercepts
+same-origin fetches, and it serves the application shell, the
+`/Static/Application/*` assets and the CSS-as-`JavaScript` shims the workbench
+imports.
 
-[**Worker**][Worker] 🍩 sits alongside [**Sky**][Sky] 🌌 (the workbench UI that registers it and
-loads its client scripts), [**Wind**][Wind] 🍃 (the renderer `IPC` service layer),
-[**Rest**][Rest] ⛱️ (the compiler that produces `Target/` and the
-`/Static/Application/*` tree), [**Common**][Common] 🧑🏻‍🏭 (the shared foundation) and
-[**Mountain**][Mountain] ⛰️ (the main process serving the application origin).
+[**Worker**][Worker] 🍩 sits alongside [**Sky**][Sky] 🌌 (the workbench UI that
+registers it and loads its client scripts), [**Wind**][Wind] 🍃 (the renderer
+`IPC` service layer), [**Rest**][Rest] ⛱️ (the compiler that produces `Target/`
+and the `/Static/Application/*` tree), [**Common**][Common] 🧑🏻‍🏭 (the shared
+foundation) and [**Mountain**][Mountain] ⛰️ (the main process serving the
+application origin).
 
 ### Integration 🔗
 
-| Consumer        | How [Worker][Worker] 🍩 is Used                                                                                                                                                                            |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [**Sky**][Sky] 🌌      | Registers the worker from `window._WORKER` (default `/Worker.js`), loads the CSS loader, policy and registration scripts in that order, and allows the `WorkerApplication` policy in its CSP. |
-| [**Wind**][Wind] 🍃     | Renderer `IPC` service layer; reads assets from the `/Static/Application/*` tree that Worker caches.                                                                                          |
+| Consumer                    | How [Worker][Worker] 🍩 is Used                                                                                                                                                               |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [**Sky**][Sky] 🌌           | Registers the worker from `window._WORKER` (default `/Worker.js`), loads the CSS loader, policy and registration scripts in that order, and allows the `WorkerApplication` policy in its CSP. |
+| [**Wind**][Wind] 🍃         | Renderer `IPC` service layer; reads assets from the `/Static/Application/*` tree that Worker caches.                                                                                          |
 | [**Mountain**][Mountain] ⛰️ | Serves the application origin and the navigation responses reached through `BASE_REMOTE`.                                                                                                     |
-| [**Rest**][Rest] ⛱️     | Compiles the worker entry with `Rest Compile`; `prepublishOnly.sh` compiles `Source/` to `Target/` and folds `__DEV__`/`__INCREMENT__`.                                                       |
-| **Tauri** ⚙️    | Hosts the WebView where the page and the worker run; `BASE_REMOTE` is a query parameter or `self.location.origin`.                                                                            |
+| [**Rest**][Rest] ⛱️         | Compiles the worker entry with `Rest Compile`; `prepublishOnly.sh` compiles `Source/` to `Target/` and folds `__DEV__`/`__INCREMENT__`.                                                       |
+| **Tauri** ⚙️                | Hosts the WebView where the page and the worker run; `BASE_REMOTE` is a query parameter or `self.location.origin`.                                                                            |
 
 ---
 
@@ -556,9 +559,9 @@ and `Test/Boundary.test.ts`.
 ### Build Constants ⚙️
 
 `__DEV__` and `__INCREMENT__` are folded by `Rest Compile` from the
-`Common::Build::Dev` and `Common::Build::Increment` providers; [Worker][Worker] 🍩's scripts
-do not pass `--Define` flags. `BASE_REMOTE` is resolved at runtime in
-`Source/Worker.ts`:
+`Common::Build::Dev` and `Common::Build::Increment` providers;
+[Worker][Worker] 🍩's scripts do not pass `--Define` flags. `BASE_REMOTE` is
+resolved at runtime in `Source/Worker.ts`:
 
 | Constant        | Source                                                                                                                                                                                     | Description                                                |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
@@ -631,14 +634,14 @@ release builds ship with no telemetry.
 
 [Worker][Worker] 🍩 is designed to be compatible with:
 
-| Target          | Integration                                                                                                                                                            |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [**Sky**][Sky] 🌌      | Registers the worker from `window._WORKER`, loads the CSS loader, policy and registration scripts in that order, and allows the `WorkerApplication` policy in its CSP. |
-| [**Wind**][Wind] 🍃     | Renderer `IPC` service layer; reads assets from the `/Static/Application/*` tree that Worker caches.                                                                   |
+| Target                      | Integration                                                                                                                                                            |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [**Sky**][Sky] 🌌           | Registers the worker from `window._WORKER`, loads the CSS loader, policy and registration scripts in that order, and allows the `WorkerApplication` policy in its CSP. |
+| [**Wind**][Wind] 🍃         | Renderer `IPC` service layer; reads assets from the `/Static/Application/*` tree that Worker caches.                                                                   |
 | [**Mountain**][Mountain] ⛰️ | Serves the application origin reached through `BASE_REMOTE`.                                                                                                           |
-| [**Rest**][Rest] ⛱️     | Compiles `Source/` to `Target/` with `Rest Compile` and folds `__DEV__`/`__INCREMENT__`.                                                                               |
-| **Tauri** ⚙️    | Hosts the WebView; `BASE_REMOTE` falls back to `self.location.origin`.                                                                                                 |
-| **Browsers** 🧭 | Requires the `Service Worker`, `Cache Storage` and (optionally) `Trusted Types` APIs.                                                                                  |
+| [**Rest**][Rest] ⛱️         | Compiles `Source/` to `Target/` with `Rest Compile` and folds `__DEV__`/`__INCREMENT__`.                                                                               |
+| **Tauri** ⚙️                | Hosts the WebView; `BASE_REMOTE` falls back to `self.location.origin`.                                                                                                 |
+| **Browsers** 🧭             | Requires the `Service Worker`, `Cache Storage` and (optionally) `Trusted Types` APIs.                                                                                  |
 
 ---
 
@@ -692,9 +695,9 @@ for a history of changes.
 
 ## Funding & Acknowledgements 🙏🏻
 
-[**Land**][Land] 🏞️ is proud to be an open-source endeavor. Our journey is significantly
-supported by the organizations and projects that believe in the future of
-open-source software.
+[**Land**][Land] 🏞️ is proud to be an open-source endeavor. Our journey is
+significantly supported by the organizations and projects that believe in the
+future of open-source software.
 
 This project is funded through
 [NGI0 Commons Fund](https://NLnet.NL/commonsfund), a fund established by

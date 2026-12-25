@@ -21,10 +21,10 @@
 
 # [**Worker**][Worker] 🍩&#x2001;Deep Dive & Architecture
 
-[**Worker**][Worker] 🍩 provides the technical foundation for implementing Service Worker
-functionality within the Land project. [**Worker**][Worker] 🍩 serves as the performance
-optimization layer that provides intelligent caching, dynamic CSS loading, and
-offline capabilities for web applications.
+[**Worker**][Worker] 🍩 provides the technical foundation for implementing
+Service Worker functionality within the Land project. [**Worker**][Worker] 🍩
+serves as the performance optimization layer that provides intelligent caching,
+dynamic CSS loading, and offline capabilities for web applications.
 
 ---
 
@@ -331,8 +331,9 @@ other profiles, the shell pages load /Worker/CSS/Load.js, /Worker/Policy.js and
 /Worker/Register.js as separate static scripts. Reordering breaks worker
 registration under Trusted Types enforcement.
 
-[Sky][Sky] 🌌's shell pages set `window._WORKER` to /Worker.js?BASE_REMOTE=<origin>; the
-Worker reads `BASE_REMOTE` for logging and message-origin checks.
+[Sky][Sky] 🌌's shell pages set `window._WORKER` to
+/Worker.js?BASE_REMOTE=<origin>; the Worker reads `BASE_REMOTE` for logging and
+message-origin checks.
 
 ### **Shared Origin Scope**
 
@@ -427,10 +428,11 @@ graph TD
     MOUNTAIN --> UI
 ```
 
-[Worker][Worker] 🍩 does not own assets or events: [Sky][Sky] 🌌 registers it, [Rest][Rest] ⛱️ supplies the
-compiled `/Static/Application/*` tree that it caches, and [Mountain][Mountain] ⛰️ serves the
-application origin. [Worker][Worker] 🍩 is independent of the active route; the same worker
-serves every [Sky][Sky] 🌌 shell on the origin.
+[Worker][Worker] 🍩 does not own assets or events: [Sky][Sky] 🌌 registers it,
+[Rest][Rest] ⛱️ supplies the compiled `/Static/Application/*` tree that it
+caches, and [Mountain][Mountain] ⛰️ serves the application origin.
+[Worker][Worker] 🍩 is independent of the active route; the same worker serves
+every [Sky][Sky] 🌌 shell on the origin.
 
 ---
 
@@ -571,15 +573,16 @@ Telemetry is OTLP only and development-opt-in.
 ## Build 🔧
 
 - `pnpm prepublishOnly` runs `sh Source/prepublishOnly.sh`: it sources the
-  shared [Rest][Rest] ⛱️ binary resolver, resolves the [Rest][Rest] ⛱️ binary, and runs
+  shared [Rest][Rest] ⛱️ binary resolver, resolves the [Rest][Rest] ⛱️ binary,
+  and runs
   `Rest Compile --Input Source --Output Target --Module esmodule --Target esnext --Exclude "node_modules,.d.ts,/test/"`.
 - `Rest Compile` is the OXC compiler. It folds the `__DEV__` and `__INCREMENT__`
   provider values into the emitted JavaScript as literals, so `Target/` carries
   no bare identifiers.
 - `pnpm Run` runs `sh Source/Run.sh`, which delegates to the same
   `Source/prepublishOnly.sh` compile.
-- `Source/Run.sh` and `Source/prepublishOnly.sh` are [Worker][Worker] 🍩's own scripts;
-  [Maintain][Maintain] 💪🏻 owns the build/update/format CLI.
+- `Source/Run.sh` and `Source/prepublishOnly.sh` are [Worker][Worker] 🍩's own
+  scripts; [Maintain][Maintain] 💪🏻 owns the build/update/format CLI.
 - `pnpm test` runs `vitest --run` over the suites in `Test/`
   (`Test/Worker.test.ts`, `Test/Register.test.ts`, `Test/Load.test.ts`,
   `Test/Policy.test.ts`, `Test/Telemetry.test.ts`, `Test/Telemetry.Dev.test.ts`,
@@ -602,7 +605,7 @@ Telemetry is OTLP only and development-opt-in.
 | `Pipe`           | `http://127.0.0.1:4318`  | OTLP/HTTP collector base URL; an empty value disables sending                 |
 | `BASE_REMOTE`    | worker origin            | Query parameter of the worker URL; used for logging and message-origin checks |
 | `window._WORKER` | `/Worker.js`             | Worker script path read by `Source/Worker/Register.ts`                        |
-| `TierShim`       | `None`                   | Shim-layer selector; [Worker][Worker] 🍩 has no shim-specific modules                      |
+| `TierShim`       | `None`                   | Shim-layer selector; [Worker][Worker] 🍩 has no shim-specific modules         |
 
 ---
 
