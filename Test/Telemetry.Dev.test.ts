@@ -112,7 +112,9 @@ async function LoadBridge(
 	// environment before each emitted module's first read (dependencies
 	// evaluate before the barrel body, so every leaf carries the assignment).
 	const PrependEnv = (Directory: string): void => {
-		for (const Entry of fs.readdirSync(Directory, { withFileTypes: true })) {
+		for (const Entry of fs.readdirSync(Directory, {
+			withFileTypes: true,
+		})) {
 			const Full = path.join(Directory, Entry.name);
 
 			if (Entry.isDirectory()) {
