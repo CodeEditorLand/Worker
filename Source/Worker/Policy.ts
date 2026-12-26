@@ -23,7 +23,6 @@ import type { TrustedTypePolicyFactory } from "trusted-types";
 import type WorkerApplication from "./Policy/WorkerApplication.js";
 
 declare global {
-
 	interface Window {
 		/** Trusted Types factory when the browser exposes it. */
 		trustedTypes?: TrustedTypePolicyFactory;
@@ -46,28 +45,22 @@ const INCREMENT = __INCREMENT__ ?? "Initial";
 /** Development-only `console.log` wrapper; a no-op when `__DEV__` is false. */
 const Log = __DEV__
 	? (..._Message: unknown[]) => {
-
 			console.log(`[Policy ${INCREMENT}]`, ..._Message);
 		}
-
 	: () => {};
 
 /** Development-only `console.error` wrapper; a no-op when `__DEV__` is false. */
 const ErrorLog = __DEV__
 	? (..._Message: unknown[]) => {
-
 			console.error(`[Policy ${INCREMENT}]`, ..._Message);
 		}
-
 	: () => {};
 
 /** Development-only `console.warn` wrapper; a no-op when `__DEV__` is false. */
 const WarnLog = __DEV__
 	? (..._Message: unknown[]) => {
-
 			console.warn(`[Policy ${INCREMENT}]`, ..._Message);
 		}
-
 	: () => {};
 
 (() => {
