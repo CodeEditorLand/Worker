@@ -79,6 +79,8 @@ describe("WorkerApplication policy", () => {
 			"/Worker.js?BASE_REMOTE=x",
 
 			"/Worker.mjs?a=1&b=2",
+
+			"/Worker.js?next=../Worker.mjs",
 		]) {
 			expect(Policy.createScriptURL(URL)).toBe(URL);
 		}
@@ -113,6 +115,16 @@ describe("WorkerApplication policy", () => {
 			"",
 
 			"/.js",
+
+			"/../Worker.js",
+
+			"/a/../Worker.js",
+
+			"/./Worker.js",
+
+			"/a/./Worker.js",
+
+			"/../nested/Worker.mjs?x=1",
 		]) {
 			expect(() => Policy.createScriptURL(URL)).toThrow(TypeError);
 		}
@@ -157,6 +169,30 @@ describe("WorkerApplication policy", () => {
 		expect(CreatePolicy).toHaveBeenCalledTimes(1);
 
 		expect(Window._POLICY_WORKER.WorkerApplication).toBeUndefined();
+	});
+
+	it("adopts the registered policy through getPolicy after an already-exists TypeError", async () => {
+		const Existing = {
+			createScriptURL: vi.fn(),
+			name: "WorkerApplication",
+		};
+
+		const CreatePolicy = vi.fn(() => {
+			throw new TypeError(
+				"Failed to execute 'createPolicy': A policy with the name WorkerApplication already exists.",
+			);
+		});
+
+		const GetPolicy = vi.fn(() => Existing);
+
+		const Window = await LoadPolicy({
+			createPolicy: CreatePolicy,
+			getPolicy: GetPolicy,
+		});
+
+		expect(GetPolicy).toHaveBeenCalledWith("WorkerApplication");
+
+		expect(Window._POLICY_WORKER.WorkerApplication).toBe(Existing);
 	});
 
 	it("swallows other createPolicy failures", async () => {
