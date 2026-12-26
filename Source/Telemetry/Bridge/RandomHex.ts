@@ -14,6 +14,7 @@
 
 /** Generate `Bytes` random bytes as lowercase hex via `crypto.getRandomValues`. */
 export default (Bytes: number): string => {
+
 	const Buf = new Uint8Array(Bytes);
 
 	crypto.getRandomValues(Buf);

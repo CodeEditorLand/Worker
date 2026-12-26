@@ -17,6 +17,7 @@
  */
 
 declare global {
+
 	interface Window {
 		/** Loads the given CSS URL as a stylesheet, routed through the service worker with `Skip=Intercept`. */
 		_LOAD_CSS_WORKER: (CSS: string) => void;
@@ -33,18 +34,23 @@ const INCREMENT = __INCREMENT__ ?? "Initial";
 /** Development-only `console.log` wrapper; a no-op when `__DEV__` is false. */
 const Log = __DEV__
 	? (..._Message: unknown[]) => {
+
 			console.log(`[Load CSS ${INCREMENT}]`, ..._Message);
 		}
+
 	: () => {};
 
 /** Development-only `console.error` wrapper; a no-op when `__DEV__` is false. */
 const ErrorLog = __DEV__
 	? (..._Message: unknown[]) => {
+
 			console.error(`[Load CSS ${INCREMENT}]`, ..._Message);
 		}
+
 	: () => {};
 
 window._LOAD_CSS_WORKER = (_CSS: string): void => {
+
 	__DEV__ && Log(`Received request to load: ${_CSS}`);
 
 	const CSS = _CSS + (_CSS.includes("?") ? "&" : "?") + "Skip=Intercept";

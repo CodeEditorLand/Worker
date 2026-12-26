@@ -28,6 +28,7 @@ import type { TrustedTypePolicyFactory } from "trusted-types";
 import type WorkerApplication from "./Policy/WorkerApplication.js";
 
 declare global {
+
 	interface Window {
 		/** Path of the worker script to register; defaults to `/Worker.js` when absent. */
 		_WORKER: string;
@@ -69,22 +70,28 @@ const Reload = "WorkerReload";
 /** Development-only `console.log` wrapper; a no-op when `__DEV__` is false. */
 const Log = __DEV__
 	? (..._Message: unknown[]) => {
+
 			console.log(`[Register ${INCREMENT}]`, ..._Message);
 		}
+
 	: () => {};
 
 /** Development-only `console.error` wrapper; a no-op when `__DEV__` is false. */
 const ErrorLog = __DEV__
 	? (..._Message: unknown[]) => {
+
 			console.error(`[Register ${INCREMENT}]`, ..._Message);
 		}
+
 	: () => {};
 
 /** Development-only `console.warn` wrapper; a no-op when `__DEV__` is false. */
 const WarnLog = __DEV__
 	? (..._Message: unknown[]) => {
+
 			console.warn(`[Register ${INCREMENT}]`, ..._Message);
 		}
+
 	: () => {};
 
 void ((): void => {
@@ -252,11 +259,17 @@ void ((): void => {
 				__DEV__ && Log("Registered Scope:", Registration.scope);
 
 				if (Registration.installing)
+
 					__DEV__ && Log("Service Worker installing.");
+
 				else if (Registration.waiting)
+
 					__DEV__ && Log("Service Worker waiting.");
+
 				else if (Registration.active)
+
 					__DEV__ && Log("Service Worker active.");
+
 				else
 					__DEV__ &&
 						Log("Service Worker state unknown after registration.");
