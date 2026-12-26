@@ -91,14 +91,12 @@ const WarnLog = __DEV__
 									? (Input.split(/[?#]/, 1)[0] ?? "")
 									: "";
 
-							const HasTraversal = PathPart.split("/").some(
-								(Segment) =>
-									Segment === "." || Segment === "..",
-							);
-
 							if (
 								Input &&
-								!HasTraversal &&
+								!PathPart.split("/").some(
+									(Segment) =>
+										Segment === "." || Segment === "..",
+								) &&
 								/^\/[^\\:/][^\\:]*\.(js|mjs)(\?.*)?$/.test(
 									Input,
 								)
