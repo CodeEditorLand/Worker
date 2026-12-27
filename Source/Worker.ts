@@ -66,6 +66,9 @@ const BASE_REMOTE =
 	new URLSearchParams(self.location.search).get("BASE_REMOTE") ||
 	self.location.origin;
 
+/** Pathname of this worker script, resolved once at module evaluation. */
+const SCRIPT_PATH = new URL(self.location.href).pathname;
+
 /** Development-only `console.log` wrapper; a no-op when `__DEV__` is false. */
 const Log = __DEV__
 	? (..._Message: unknown[]) => {
@@ -244,6 +247,14 @@ self.addEventListener("activate", (Event) => {
 self.addEventListener("fetch", (Event) => {
 	const Request = Event.request;
 
+	// Non-GET requests are never served by the worker; reject them before
+	// paying for URL parsing or the dev-only logging payload.
+	if (Request.method !== "GET") {
+		__DEV__ && Log(`Ignoring non-GET request: ${Request.method} ${Request.url}`);
+
+		return;
+	}
+
 	const _URL = new URL(Request.url);
 
 	const Path = _URL.pathname;
@@ -265,15 +276,9 @@ self.addEventListener("fetch", (Event) => {
 
 	if (
 		_URL.origin === self.origin &&
-		Path === new URL(self.location.href).pathname
+		Path === SCRIPT_PATH
 	) {
 		__DEV__ && Log("Ignoring fetch for SW script itself:", Path);
-
-		return;
-	}
-
-	if (Request.method !== "GET") {
-		__DEV__ && Log(`Ignoring non-GET request: ${Request.method} ${Path}`);
 
 		return;
 	}
@@ -385,10 +390,7 @@ self.addEventListener("fetch", (Event) => {
 		return;
 	}
 
-	if (
-		_URL.searchParams.has("Skip") &&
-		_URL.searchParams.get("Skip") === "Intercept"
-	) {
+	if (_URL.searchParams.get("Skip") === "Intercept") {
 		__DEV__ && Log(`Handling request with Skip=Intercept: ${Path}`);
 
 		Event.respondWith(
