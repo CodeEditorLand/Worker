@@ -419,15 +419,15 @@ graph TB
 
 **Connection paths:**
 
-| Path                                 | Protocol / Mechanism                                                           | Use Case                                        |
-| ------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------- |
+| Path                                  | Protocol / Mechanism                                                           | Use Case                                        |
+| ------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
 | Page 📄 → `Register`                  | `navigator.serviceWorker.register(URL, { scope: "/", type: "module" })`        | Install and activate the worker                 |
 | `Register` 🍩 → `Policy`              | `window._POLICY_WORKER.WorkerApplication.createScriptURL(Path)`                | `createScriptURL` allowlist for the worker path |
 | [`Worker`][Worker] 🍩 → Network       | `fetch(Request)`                                                               | Navigation and cache misses                     |
 | [`Worker`][Worker] 🍩 → Cache Storage | `caches.open(Core-<INCREMENT> / Asset-<INCREMENT>)`                            | Read and write responses                        |
 | [`Worker`][Worker] 🍩 → Clients       | `Client.postMessage({ Version: "New" })`                                       | Tell open pages the increment changed           |
-| `Clients` 📨 → [`Worker`][Worker] 🍩   | `message` event; origin checked against `self.location.origin` / `BASE_REMOTE` | Accepted messages are logged in development     |
-| `Load.ts` 🔌 → [`Worker`][Worker] 🍩   | `fetch` with `?Skip=Intercept`                                                 | Second pass that returns the real stylesheet    |
+| `Clients` 📨 → [`Worker`][Worker] 🍩  | `message` event; origin checked against `self.location.origin` / `BASE_REMOTE` | Accepted messages are logged in development     |
+| `Load.ts` 🔌 → [`Worker`][Worker] 🍩  | `fetch` with `?Skip=Intercept`                                                 | Second pass that returns the real stylesheet    |
 | [`Worker`][Worker] 🍩 → OTLP          | `fetch` to `<Pipe>/v1/traces`                                                  | Dev-only telemetry                              |
 
 ---
@@ -503,10 +503,10 @@ application origin).
 
 ### Integration 🔗
 
-| Consumer                    | How [Worker][Worker] 🍩 is Used                                                                                                                                                                |
+| Consumer                    | How [Worker][Worker] 🍩 is Used                                                                                                                                                               |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [**Sky**][Sky] 🌌            | Registers the worker from `window._WORKER` (default `/Worker.js`), loads the CSS loader, policy and registration scripts in that order, and allows the `WorkerApplication` policy in its CSP. |
-| [**Wind**][Wind] 🍃          | Renderer `IPC` service layer; reads assets from the `/Static/Application/*` tree that Worker caches.                                                                                          |
+| [**Sky**][Sky] 🌌           | Registers the worker from `window._WORKER` (default `/Worker.js`), loads the CSS loader, policy and registration scripts in that order, and allows the `WorkerApplication` policy in its CSP. |
+| [**Wind**][Wind] 🍃         | Renderer `IPC` service layer; reads assets from the `/Static/Application/*` tree that Worker caches.                                                                                          |
 | [**Mountain**][Mountain] ⛰️ | Serves the application origin and the navigation responses reached through `BASE_REMOTE`.                                                                                                     |
 | [**Rest**][Rest] ⛱️         | Compiles the worker entry with `Rest Compile`; `prepublishOnly.sh` compiles `Source/` to `Target/` and folds `__DEV__`/`__INCREMENT__`.                                                       |
 | **Tauri** ⚙️                | Hosts the WebView where the page and the worker run; `BASE_REMOTE` is a query parameter or `self.location.origin`.                                                                            |
@@ -636,12 +636,12 @@ release builds ship with no telemetry.
 
 | Target                      | Integration                                                                                                                                                            |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [**Sky**][Sky] 🌌            | Registers the worker from `window._WORKER`, loads the CSS loader, policy and registration scripts in that order, and allows the `WorkerApplication` policy in its CSP. |
-| [**Wind**][Wind] 🍃          | Renderer `IPC` service layer; reads assets from the `/Static/Application/*` tree that Worker caches.                                                                   |
+| [**Sky**][Sky] 🌌           | Registers the worker from `window._WORKER`, loads the CSS loader, policy and registration scripts in that order, and allows the `WorkerApplication` policy in its CSP. |
+| [**Wind**][Wind] 🍃         | Renderer `IPC` service layer; reads assets from the `/Static/Application/*` tree that Worker caches.                                                                   |
 | [**Mountain**][Mountain] ⛰️ | Serves the application origin reached through `BASE_REMOTE`.                                                                                                           |
 | [**Rest**][Rest] ⛱️         | Compiles `Source/` to `Target/` with `Rest Compile` and folds `__DEV__`/`__INCREMENT__`.                                                                               |
 | **Tauri** ⚙️                | Hosts the WebView; `BASE_REMOTE` falls back to `self.location.origin`.                                                                                                 |
-| **Browsers** 🧭              | Requires the `Service Worker`, `Cache Storage` and (optionally) `Trusted Types` APIs.                                                                                  |
+| **Browsers** 🧭             | Requires the `Service Worker`, `Cache Storage` and (optionally) `Trusted Types` APIs.                                                                                  |
 
 ---
 
