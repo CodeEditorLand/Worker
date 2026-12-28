@@ -32,6 +32,7 @@ export default (
 
 	Properties: Properties = {},
 ): void => {
+
 	if (!Emit || !__DEV__ || Pipe === "") return;
 
 	const Attributes: Array<readonly [string, string]> = Object.entries(

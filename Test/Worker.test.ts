@@ -22,6 +22,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 type Handler = (Event: any) => void;
 
 class FakeCache {
+
 	entries = new Map<string, Response>();
 
 	addAllCalls: string[][] = [];
@@ -56,6 +57,7 @@ class FakeCache {
 }
 
 class FakeCaches {
+
 	stores = new Map<string, FakeCache>();
 
 	deleted: string[] = [];
@@ -90,6 +92,7 @@ function MakeRequest(
 
 	Options: Record<string, unknown> = {},
 ): any {
+
 	return {
 		url: URLString,
 
@@ -104,10 +107,12 @@ function MakeRequest(
 }
 
 function MakeEvent(Request: any = MakeRequest("https://app.test/")): {
+
 	Event: any;
 
 	Waits: Promise<unknown>[];
 } {
+
 	const Waits: Promise<unknown>[] = [];
 
 	const Event = {
@@ -126,6 +131,7 @@ function MakeEvent(Request: any = MakeRequest("https://app.test/")): {
 }
 
 async function LoadWorker(Options: { search?: string } = {}): Promise<{
+
 	self: any;
 
 	listeners: Record<string, Handler>;
@@ -136,6 +142,7 @@ async function LoadWorker(Options: { search?: string } = {}): Promise<{
 
 	posted: unknown[];
 }> {
+
 	const listeners: Record<string, Handler> = {};
 
 	const posted: unknown[] = [];

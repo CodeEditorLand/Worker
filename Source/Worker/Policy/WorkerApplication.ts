@@ -17,6 +17,7 @@ import type { TrustedTypePolicy } from "trusted-types";
 
 /** Trusted Types policy shape used to mint the service worker script URL. */
 export default interface Interface extends Pick<TrustedTypePolicy, "name"> {
+
 	/** Returns `input` when it is a root-relative `.js`/`.mjs` URL, otherwise throws `TypeError`. */
 	createScriptURL(input: string, ...args: any[]): TrustedScriptURL;
 }

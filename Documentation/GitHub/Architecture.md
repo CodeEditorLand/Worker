@@ -93,7 +93,7 @@ dependencies.
 | Language     | `TypeScript` (compiled by [`Rest`][Rest] ⛱️) |
 | Runtime      | `ServiceWorker` API (browser built-in)       |
 | Dependencies | None (zero runtime deps)                     |
-| Consumed by  | [`Sky`][Sky] 🌌 (registered at startup)      |
+| Consumed by  | [`Sky`][Sky] 🌌 (registered at startup)       |
 | Build        | `Source/prepublishOnly.sh` -> `Rest Compile` |
 | Telemetry    | OTLP only, development-opt-in                |
 

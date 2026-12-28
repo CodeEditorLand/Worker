@@ -19,6 +19,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 async function LoadCSS(): Promise<{
+
 	window: any;
 
 	links: any[];
@@ -29,6 +30,7 @@ async function LoadCSS(): Promise<{
 
 	appendChild: ReturnType<typeof vi.fn>;
 }> {
+
 	const Links: any[] = [];
 
 	const QuerySelector = vi.fn((Selector: string) => {
@@ -37,6 +39,7 @@ async function LoadCSS(): Promise<{
 		const Suffix = '"]';
 
 		if (!Selector.startsWith(Prefix) || !Selector.endsWith(Suffix))
+
 			return null;
 
 		const Value = Selector.slice(Prefix.length, -Suffix.length).replace(
