@@ -250,7 +250,8 @@ self.addEventListener("fetch", (Event) => {
 	// Non-GET requests are never served by the worker; reject them before
 	// paying for URL parsing or the dev-only logging payload.
 	if (Request.method !== "GET") {
-		__DEV__ && Log(`Ignoring non-GET request: ${Request.method} ${Request.url}`);
+		__DEV__ &&
+			Log(`Ignoring non-GET request: ${Request.method} ${Request.url}`);
 
 		return;
 	}
@@ -274,10 +275,7 @@ self.addEventListener("fetch", (Event) => {
 			URL: Request.url,
 		});
 
-	if (
-		_URL.origin === self.origin &&
-		Path === SCRIPT_PATH
-	) {
+	if (_URL.origin === self.origin && Path === SCRIPT_PATH) {
 		__DEV__ && Log("Ignoring fetch for SW script itself:", Path);
 
 		return;
