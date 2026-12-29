@@ -590,7 +590,7 @@ Telemetry is OTLP only and development-opt-in.
 - `pnpm type-check` runs `tsc --noEmit -p tsconfig.check.json`.
 - `package.json` declares no runtime dependencies; development dependencies
   include `@codeeditorland/rest`, `@types/serviceworker`,
-  `@types/trusted-types`, `ulid` and `vitest`.
+  `@types/trusted-types` and `vitest`.
 
 ---
 

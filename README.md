@@ -591,7 +591,6 @@ release builds ship with no telemetry.
 | `@codeeditorland/rest` | `0.0.1`   | `Rest Compile` compiler and shared build pipeline       |
 | `@types/serviceworker` | `0.0.211` | `ServiceWorkerGlobalScope` type definitions             |
 | `@types/trusted-types` | `2.0.7`   | `TrustedTypePolicyFactory` and `TrustedScriptURL` types |
-| `ulid`                 | `3.0.2`   | Declared devDependency; not imported by `Source/`       |
 | `vitest`               | `5.1.2`   | Test runner                                             |
 
 `package.json` declares no runtime dependencies.
