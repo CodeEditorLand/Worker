@@ -23,8 +23,7 @@ const ImportEnv =
 /** Read one environment key with a fallback; missing values use the fallback, empty values are preserved. */
 const ReadEnv = (Key: string, Fallback: string): string =>
 	((ImportEnv as Record<string, string | undefined>)[Key] as
-		| string
-		| undefined) ?? Fallback;
+		string | undefined) ?? Fallback;
 
 /** Master telemetry switch: false only when `Capture` is literally `"false"`. */
 const TelemetryCaptureEnabled = ReadEnv("Capture", "true") !== "false";
