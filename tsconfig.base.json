@@ -125,9 +125,5 @@
 		"verbatimModuleSyntax": true
 	},
 
-	"include": ["Source"],
-
-	"ts-node": {
-		"esm": true
-	}
+	"include": ["Source"]
 }
