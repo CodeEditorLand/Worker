@@ -33,6 +33,7 @@ export default (
 
 	Attributes: ReadonlyArray<readonly [string, string]> = [],
 ): void => {
+
 	if (!Emit || !__DEV__ || Pipe === "") return;
 
 	const SpanIdentifier = RandomHex(8);

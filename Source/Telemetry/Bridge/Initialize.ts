@@ -16,6 +16,7 @@ import CaptureEvent from "./CaptureEvent.js";
 
 /** Emit the worker session-start span with the current pathname or `unknown`. */
 export default (): void => {
+
 	CaptureEvent("land:worker:session:start", {
 		scope:
 			typeof self !== "undefined" &&
