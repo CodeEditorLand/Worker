@@ -43,7 +43,7 @@
 worker runtime for [`Land`][Land] 🏞️; it caches navigations and
 `/Static/Application/*` assets, intercepts CSS module imports, and reads no
 `Research/Keys`, driver crates or `Research/` artifacts; boundary audited by
-`Maintain::Boundary` (`MaintainBoundary` / `ElementBoundary` gates) and
+`Boundary` (`MaintainBoundary` / `ElementBoundary` gates) and
 `Test/Boundary.test.ts`.
 
 The `Service Worker` for [`Land`][Land] 🏞️ - asset caching, offline support, and
