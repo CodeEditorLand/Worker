@@ -605,7 +605,7 @@ Telemetry is OTLP only and development-opt-in.
 | `Pipe`           | `http://127.0.0.1:4318`  | OTLP/HTTP collector base URL; an empty value disables sending                 |
 | `BASE_REMOTE`    | worker origin            | Query parameter of the worker URL; used for logging and message-origin checks |
 | `window._WORKER` | `/Worker.js`             | Worker script path read by `Source/Worker/Register.ts`                        |
-| `TierShim`       | `None`                   | Shim-layer selector; [Worker][Worker] 🍩 has no shim-specific modules          |
+| `TierShim`       | `None`                   | Shim-layer selector; [Worker][Worker] 🍩 has no shim-specific modules         |
 
 ---
 

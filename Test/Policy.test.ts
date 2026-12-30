@@ -23,12 +23,10 @@ async function LoadPolicy(
 
 	InitialPolicy?: unknown,
 ): Promise<any> {
-
 	const Window: any = {
 		_POLICY_WORKER:
 			InitialPolicy !== undefined
 				? { WorkerApplication: InitialPolicy }
-
 				: undefined,
 	};
 
