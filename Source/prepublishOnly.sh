@@ -9,7 +9,7 @@ set -e
 
 ScriptDir="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 
-. "$ScriptDir/../../Common/Source/RestBinary.sh"
+. "$ScriptDir/../../Common/Source/RestBinary.source"
 
 RestBinary="$(Resolve_Rest "$ScriptDir")"
 
