@@ -19,7 +19,6 @@ let TraceIdentifierCached: string | undefined;
 
 /** Return the cached 32-hex-character trace id, generating it once. */
 export default (): string => {
-
 	if (!TraceIdentifierCached) TraceIdentifierCached = RandomHex(16);
 
 	return TraceIdentifierCached;
