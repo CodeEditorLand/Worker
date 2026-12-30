@@ -589,8 +589,8 @@ Telemetry is OTLP only and development-opt-in.
   `Test/Boundary.test.ts`).
 - `pnpm type-check` runs `tsc --noEmit -p tsconfig.check.json`.
 - `package.json` declares no runtime dependencies; development dependencies
-  include `@codeeditorland/rest`, `@types/serviceworker`,
-  `@types/trusted-types` and `vitest`.
+  include `@codeeditorland/rest`, `@types/serviceworker`, `@types/trusted-types`
+  and `vitest`.
 
 ---
 
