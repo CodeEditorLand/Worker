@@ -5,8 +5,8 @@
 //! - `Emoji: &str`: the emoji this Element's index card leads with (`🍩`).
 //! - `Template(<Model>) -> impl View`: renders `<Emoji> [**<Name>**](<URL>)`
 //!   with Topcoat's `view!`.
-//! - `MUST` take the name and link from `TemplateCore::Model::Struct`; `MUST NOT`
-//!   hand-type them (mechanism: only `Model.Name` and `Model.URL` are
+//! - `MUST` take the name and link from `TemplateCore::Model::Struct`; `MUST
+//!   NOT` hand-type them (mechanism: only `Model.Name` and `Model.URL` are
 //!   interpolated).
 //!
 //! ## Limits
@@ -17,10 +17,10 @@
 //!   Topcoat, which is what a name needs.
 
 /// The emoji this Element's index card leads with.
-pub const Emoji:&str = "🍩";
+pub const Emoji: &str = "🍩";
 
 /// Render this Element's index card.
-pub fn Template(Model:&Model) -> impl View + use<'_> {
+pub fn Template(Model: &Model) -> impl View + use<'_> {
 	let cx = Cx::new();
 
 	view! {
@@ -32,5 +32,4 @@ use topcoat::{
 	context::Cx,
 	view::{View, view},
 };
-
 use ::TemplateCore::Model::Struct as Model;
