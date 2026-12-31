@@ -1,4 +1,4 @@
-#!/usr/bin/env sh
+#!/usr/bin/env bash
 set -e
 
 # Worker is compiled by Rest: the OXC compiler, not esbuild.

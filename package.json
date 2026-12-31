@@ -19,8 +19,8 @@
 	"license": "CC0-1.0",
 	"private": false,
 	"scripts": {
-		"Run": "sh Source/Run.sh",
-		"prepublishOnly": "sh Source/prepublishOnly.sh",
+		"Run": "bash Source/Run.sh",
+		"prepublishOnly": "bash Source/prepublishOnly.sh",
 		"test": "vitest --run",
 		"type-check": "tsc --noEmit -p tsconfig.check.json"
 	},
