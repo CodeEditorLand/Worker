@@ -78,7 +78,7 @@ graph TB
     classDef cache fill:#d4f5d4,stroke:#27ae60,stroke-width:1px,color:#0a3a0a;
 ```
 
-[Worker][Worker] is a standalone service worker script with no runtime
+[`Worker`][Worker] 🍩 is a standalone service worker script with no runtime
 dependencies.
 
 - It provides caching for [`Land`][Land] 🏞️'s UI assets.
@@ -154,7 +154,7 @@ graph TB
 
 ## Caching Strategy 📦
 
-[Worker][Worker] implements a two-tier caching strategy keyed by the
+[`Worker`][Worker] 🍩 implements a two-tier caching strategy keyed by the
 build increment (`__INCREMENT__`, folded by `Rest Compile`). Cache names are
 `Core-<INCREMENT>` and `Asset-<INCREMENT>`. Activation deletes every cache not
 named in `CACHE`.
@@ -221,7 +221,7 @@ Request static asset (/Static/Application/* or ?Skip=Intercept)
 
 ## Dynamic CSS Loading 🔬
 
-[Worker][Worker] implements a CSS loading strategy: JavaScript modules
+[`Worker`][Worker] 🍩 implements a CSS loading strategy: JavaScript modules
 that `import 'styles.css'` are intercepted and served a JS module that calls
 `window._LOAD_CSS_WORKER`, which appends a `<link>` element.
 
@@ -259,9 +259,9 @@ CSS loads via native browser <link> element
 
 ### Two-Phase Loading ⚙️
 
-To avoid infinite interception, where [Worker][Worker] intercepts the
+To avoid infinite interception, where [`Worker`][Worker] 🍩 intercepts the
 CSS URL, returns JS, and the JS triggers a new CSS fetch that is intercepted
-again, [Worker][Worker] uses a `?Skip=Intercept` query parameter.
+again, [`Worker`][Worker] 🍩 uses a `?Skip=Intercept` query parameter.
 
 ```text
 Phase 1: JS module import('/Static/Application/styles.css')
@@ -383,7 +383,7 @@ graph LR
 
 ## Client Scripts 🧩
 
-[Worker][Worker] provides client-side scripts for integration.
+[`Worker`][Worker] 🍩 provides client-side scripts for integration.
 
 ### `Source/Worker/Register.ts` 📋
 
