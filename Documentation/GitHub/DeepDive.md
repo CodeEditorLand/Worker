@@ -288,7 +288,7 @@ logic and the system reaches a fixed point.
   `window._POLICY_WORKER.WorkerApplication.createScriptURL(Path)` when
   `window.trustedTypes` exists. A missing policy is logged and swallowed, and
   the worker is not registered.
-- **CSP:** [Sky][Sky] 🌌's shared policy declares `trusted-types` including
+- **CSP:** [`Sky`][Sky] 🌌's shared policy declares `trusted-types` including
   `WorkerApplication`, matching the policy name this Element creates.
 - **Policy limits:** the policy creates only `createScriptURL`; it accepts any
   root-relative `.js`/`.mjs` path, including `..` segments.
@@ -317,28 +317,28 @@ logic and the system reaches a fixed point.
 
 ## Integration Patterns 🔗
 
-### **[Sky][Sky] 🌌 Registration**
+### **[`Sky`][Sky] 🌌 Registration**
 
-[Sky][Sky] 🌌 loads the Worker scripts in a fixed order:
+[`Sky`][Sky] 🌌 loads the Worker scripts in a fixed order:
 
 1. `Source/Worker/CSS/Load.ts` installs `window._LOAD_CSS_WORKER`.
 2. `Source/Worker/Policy.ts` creates the `WorkerApplication` policy.
 3. `Source/Worker/Register.ts` registers the worker using that policy.
 
-In `Bundle=true` profiles, [Sky][Sky] 🌌 imports `Target/Worker/CSS/Load.js`,
+In `Bundle=true` profiles, [`Sky`][Sky] 🌌 imports `Target/Worker/CSS/Load.js`,
 `Target/Worker/Policy.js` and `Target/Worker/Register.js` as package imports; in
 other profiles, the shell pages load /Worker/CSS/Load.js, /Worker/Policy.js and
 /Worker/Register.js as separate static scripts. Reordering breaks worker
 registration under Trusted Types enforcement.
 
-[Sky][Sky] 🌌's shell pages set `window._WORKER` to
+[`Sky`][Sky] 🌌's shell pages set `window._WORKER` to
 /Worker.js?BASE_REMOTE=<origin>; the Worker reads `BASE_REMOTE` for logging and
 message-origin checks.
 
 ### **Shared Origin Scope**
 
 The worker registers at the scope root, so one worker per origin serves every
-[Sky][Sky] 🌌 page on that origin:
+[`Sky`][Sky] 🌌 page on that origin:
 
 ```mermaid
 graph LR
@@ -428,11 +428,11 @@ graph TD
     MOUNTAIN --> UI
 ```
 
-[Worker][Worker] 🍩 does not own assets or events: [Sky][Sky] 🌌 registers it,
-[Rest][Rest] ⛱️ supplies the compiled `/Static/Application/*` tree that it
+[Worker][Worker] 🍩 does not own assets or events: [`Sky`][Sky] 🌌 registers it,
+[`Rest`][Rest] ⛱️ supplies the compiled `/Static/Application/*` tree that it
 caches, and [Mountain][Mountain] ⛰️ serves the application origin.
 [Worker][Worker] 🍩 is independent of the active route; the same worker serves
-every [Sky][Sky] 🌌 shell on the origin.
+every [`Sky`][Sky] 🌌 shell on the origin.
 
 ---
 
@@ -573,8 +573,8 @@ Telemetry is OTLP only and development-opt-in.
 ## Build 🔧
 
 - `pnpm prepublishOnly` runs `sh Source/prepublishOnly.sh`: it sources the
-  shared [Rest][Rest] ⛱️ binary resolver, resolves the [Rest][Rest] ⛱️ binary,
-  and runs
+  shared [`Rest`][Rest] ⛱️ binary resolver, resolves the [`Rest`][Rest] ⛱️
+  binary, and runs
   `Rest Compile --Input Source --Output Target --Module esmodule --Target esnext --Exclude "node_modules,.d.ts,/test/"`.
 - `Rest Compile` is the OXC compiler. It folds the `__DEV__` and `__INCREMENT__`
   provider values into the emitted JavaScript as literals, so `Target/` carries

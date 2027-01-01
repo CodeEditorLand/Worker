@@ -5,8 +5,8 @@ caches the workbench shell and `/Static/Application/*` assets, intercepts CSS
 module requests into a JavaScript module that loads a `<link>`, and provides
 navigation fallback.
 
-Refer to [Architecture.md](./Architecture.md) for the layer map and
-[DeepDive.md](./DeepDive.md) for module-level details.
+Refer to [Architecture.md][Architecture.md] for the layer map and
+[DeepDive.md][DeepDive.md] for module-level details.
 
 ---
 
@@ -16,7 +16,7 @@ Refer to [Architecture.md](./Architecture.md) for the layer map and
 2. [Source map](#source-map)
 3. [Boundaries](#boundaries)
 4. [Shim Compatibility](#shim-compatibility)
-5. [Documentation](#documentation)
+5. [Related Documentation](#related-documentation)
 
 ---
 
@@ -73,22 +73,22 @@ Refer to [Architecture.md](./Architecture.md) for the layer map and
 
 ## Boundaries 🚧
 
-- [Sky][Sky] 🌌 owns registration: it loads the Worker's compiled CSS loader,
+- [`Sky`][Sky] 🌌 owns registration: it loads the Worker's compiled CSS loader,
   Trusted Types policy and registration scripts in that order, and sets
   `window._WORKER` with `BASE_REMOTE`. The sources are
   `Source/Worker/CSS/Load.ts`, `Source/Worker/Policy.ts` and
   `Source/Worker/Register.ts`.
-- [Rest][Rest] ⛱️ owns compilation: `Rest Compile` (OXC) compiles `Source/` to
+- [`Rest`][Rest] ⛱️ owns compilation: `Rest Compile` (OXC) compiles `Source/` to
   `Target/` and folds `__DEV__` and `__INCREMENT__`; [Worker][Worker] 🍩 has no
   runtime dependencies.
-- [Mountain][Mountain] ⛰️ and [Sky][Sky] 🌌 serve the `/Static/Application/*`
+- [Mountain][Mountain] ⛰️ and [`Sky`][Sky] 🌌 serve the `/Static/Application/*`
   tree that Worker caches; [Worker][Worker] 🍩 does not generate assets.
 - [Worker][Worker] 🍩 does not handle requests outside navigations,
   `Skip=Intercept` and `/Static/Application/*`; it leaves them to the browser.
 - Telemetry is OTLP only and development-opt-in; there is no analytics or
   tracking.
 - The service worker scope is `/`; one worker per origin serves every
-  [Sky][Sky] 🌌 page on that origin.
+  [`Sky`][Sky] 🌌 page on that origin.
 
 ## Shim Compatibility ⚙️
 
@@ -97,15 +97,21 @@ Refer to [Architecture.md](./Architecture.md) for the layer map and
 | Tier: `TierShim=Own\|Preempt` | Tier: `TierShim=Proxy\|Replace` |
 | Engine prototype hooks        | Service routing + audit         |
 
-> This Element supports the Land deep-shim interception system. Gated behind
-> `TierShim` env var (default: `None` - zero overhead).
+> [Worker][Worker] 🍩 has no shim-specific modules. It is a service worker, so
+> it is not affected by engine hooks. `TierShim` selects no interception in this
+> Element (default: `None` - zero overhead).
 
-## Documentation 📖
+## Related Documentation 📖
 
-- [Architecture.md](./Architecture.md) - caching, CSS interception, lifecycle
-  and client scripts
-- [DeepDive.md](./DeepDive.md) - advanced component details, telemetry, build
-  and configuration
+- [Architecture.md][Architecture.md] - caching, CSS interception, lifecycle and
+  client scripts
+- [DeepDive.md][DeepDive.md] - advanced component details, telemetry, build and
+  configuration
+- [`Sky`][Sky] 🌌 - UI layer ([Worker][Worker] 🍩 consumer)
+- [`Wind`][Wind] 🍃 - service layer ([Worker][Worker] 🍩 integration)
+- [`Rest`][Rest] ⛱️ - compiler that produces `Target/`
+- [BuildPipeline][BuildPipeline] - build pipeline
+- [Polyfills][Polyfills] - polyfill layers
 
 ---
 
@@ -118,22 +124,46 @@ Refer to [Architecture.md](./Architecture.md) for the layer map and
 
 ## Reference Links 🔗
 
-[Air]: https://github.com/CodeEditorLand/Air
-[Cache]: https://github.com/CodeEditorLand/Cache
-[Cocoon]: https://github.com/CodeEditorLand/Cocoon
-[Common]: https://github.com/CodeEditorLand/Common
-[Echo]: https://github.com/CodeEditorLand/Echo
+[Air]:
+	https://github.com/CodeEditorLand/Air/blob/Current/Documentation/GitHub/README.md
+[Cache]:
+	https://github.com/CodeEditorLand/Cache/blob/Current/Documentation/GitHub/README.md
+[Cocoon]:
+	https://github.com/CodeEditorLand/Cocoon/blob/Current/Documentation/GitHub/README.md
+[Common]:
+	https://github.com/CodeEditorLand/Common/blob/Current/Documentation/GitHub/README.md
+[Echo]:
+	https://github.com/CodeEditorLand/Echo/blob/Current/Documentation/GitHub/README.md
 [Editor]: https://github.com/DependencyCodeEditorLand/Editor
-[Exchange]: https://github.com/CodeEditorLand/Exchange
-[Grove]: https://github.com/CodeEditorLand/Grove
+[Exchange]:
+	https://github.com/CodeEditorLand/Exchange/blob/Current/Documentation/GitHub/README.md
+[Grove]:
+	https://github.com/CodeEditorLand/Grove/blob/Current/Documentation/GitHub/README.md
 [Land]: https://github.com/CodeEditorLand/Land
-[Maintain]: https://github.com/CodeEditorLand/Maintain
-[Mist]: https://github.com/CodeEditorLand/Mist
-[Mountain]: https://github.com/CodeEditorLand/Mountain
-[Rest]: https://github.com/CodeEditorLand/Rest
-[SideCar]: https://github.com/CodeEditorLand/SideCar
-[Sky]: https://github.com/CodeEditorLand/Sky
-[Vine]: https://github.com/CodeEditorLand/Vine
+[Maintain]:
+	https://github.com/CodeEditorLand/Maintain/blob/Current/Documentation/GitHub/README.md
+[Mist]:
+	https://github.com/CodeEditorLand/Mist/blob/Current/Documentation/GitHub/README.md
+[Mountain]:
+	https://github.com/CodeEditorLand/Mountain/blob/Current/Documentation/GitHub/README.md
+[Rest]:
+	https://github.com/CodeEditorLand/Rest/blob/Current/Documentation/GitHub/README.md
+[SideCar]:
+	https://github.com/CodeEditorLand/SideCar/blob/Current/Documentation/GitHub/README.md
+[Sky]:
+	https://github.com/CodeEditorLand/Sky/blob/Current/Documentation/GitHub/README.md
+[Vine]:
+	https://github.com/CodeEditorLand/Vine/blob/Current/Documentation/GitHub/README.md
 [Water]: https://github.com/CodeEditorLand/Water
-[Wind]: https://github.com/CodeEditorLand/Wind
-[Worker]: https://github.com/CodeEditorLand/Worker
+[Wind]:
+	https://github.com/CodeEditorLand/Wind/blob/Current/Documentation/GitHub/README.md
+[Worker]:
+	https://github.com/CodeEditorLand/Worker/blob/Current/Documentation/GitHub/README.md
+[Architecture.md]:
+	https://github.com/CodeEditorLand/Worker/blob/Current/Documentation/GitHub/Architecture.md
+[DeepDive.md]:
+	https://github.com/CodeEditorLand/Worker/blob/Current/Documentation/GitHub/DeepDive.md
+[BuildPipeline]:
+	https://github.com/CodeEditorLand/Land/blob/Current/Documentation/GitHub/BuildPipeline.md
+[Polyfills]:
+	https://github.com/CodeEditorLand/Land/blob/Current/Documentation/GitHub/Polyfills.md

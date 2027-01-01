@@ -14,9 +14,7 @@
  */
 
 import CaptureSpan from "./CaptureSpan.js";
-
 import Configuration from "./Configuration.js";
-
 import NowMs from "./NowMs.js";
 
 declare const __DEV__: boolean;

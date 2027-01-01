@@ -14,9 +14,7 @@
  */
 
 import Configuration from "./Configuration.js";
-
 import RandomHex from "./RandomHex.js";
-
 import TraceIdentifier from "./TraceIdentifier.js";
 
 declare const __DEV__: boolean;
