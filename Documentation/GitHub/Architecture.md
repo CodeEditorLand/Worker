@@ -1,19 +1,39 @@
-# Worker Architecture
-
-[Worker](../../README.md) is the service worker for the
-[Land](../../../../README.md) Code Editor.
-
-- [Worker](../../README.md) implements asset caching and offline support.
-- It implements a dynamic CSS loading strategy.
-- It intercepts JavaScript imports of CSS files.
-- It responds with JavaScript modules that trigger `<link>` tag loading.
+<table>
+	<tr>
+		<td colspan="1">
+			<h3 align="center">
+				<picture>
+					<source media="(prefers-color-scheme: dark)" srcset="https://editor.land/Dark/Image/GitHub/Land.svg" />
+					<source media="(prefers-color-scheme: light)" srcset="https://editor.land/Image/GitHub/Land.svg" />
+					<img width="28" alt="Land Logo" src="https://editor.land/Image/GitHub/Land.svg" />
+				</picture>
+			</h3>
+		</td>
+		<td colspan="3" valign="top">
+			<h3 align="center">
+				Worker
+			</h3>
+		</td>
+	</tr>
+</table>
 
 ---
 
-## Table of Contents
+# [**Worker**][Worker] 🍩 Architecture
+
+[`Worker`][Worker] 🍩 is the service worker for [`Land`][Land] 🏞️.
+
+- [`Worker`][Worker] 🍩 implements asset caching and offline support.
+- It implements a dynamic CSS loading strategy.
+- It intercepts JS imports of CSS files.
+- It responds with JS modules that trigger `<link>` tag loading.
+
+---
+
+## Table of Contents 📑
 
 1. [Overview](#overview)
-2. [Structure](#structure)
+2. [Architecture](#architecture)
 3. [Caching Strategy](#caching-strategy)
 4. [Dynamic CSS Loading](#dynamic-css-loading)
 5. [Service Worker Lifecycle](#service-worker-lifecycle)
@@ -24,7 +44,7 @@
 
 ---
 
-## Overview
+## Overview 📋
 
 ```mermaid
 graph TB
@@ -58,28 +78,28 @@ graph TB
     classDef cache fill:#d4f5d4,stroke:#27ae60,stroke-width:1px,color:#0a3a0a;
 ```
 
-[Worker](../../README.md) is a standalone service worker script with no runtime
+[Worker][Worker] is a standalone service worker script with no runtime
 dependencies.
 
-- It provides caching for [Land](../../../../README.md)'s UI assets.
+- It provides caching for [`Land`][Land] 🏞️'s UI assets.
 - It implements a custom CSS import interceptor.
-- It is registered by [Sky](../../../Sky/Documentation/GitHub/README.md) at
+- It is registered by [`Sky`][Sky] 🌌 at
   application startup.
-- It is compiled by [Rest](../../../Rest/Documentation/GitHub/README.md) from
+- It is compiled by [`Rest`][Rest] ⛱️ from
   `Source/` to `Target/`.
 
 | Attribute    | Value                                                                         |
 | ------------ | ----------------------------------------------------------------------------- |
-| Language     | TypeScript (compiled by [Rest](../../../Rest/Documentation/GitHub/README.md)) |
+| Language     | TypeScript (compiled by [`Rest`][Rest] ⛱️) |
 | Runtime      | `ServiceWorker` API (browser built-in)                                        |
 | Dependencies | None (zero runtime deps)                                                      |
-| Consumed by  | [Sky](../../../Sky/Documentation/GitHub/README.md) (registered at startup)    |
+| Consumed by  | [`Sky`][Sky] 🌌 (registered at startup)    |
 | Build        | `Source/prepublishOnly.sh` -> `Rest Compile`                                  |
 | Telemetry    | OTLP only, development-opt-in                                                 |
 
 ---
 
-## Structure
+## Architecture 🏗️
 
 ```text
 +------------------------------------------------------------------+
@@ -111,7 +131,7 @@ graph TB
     classDef cache fill:#d4f5d4,stroke:#27ae60,stroke-width:1px,color:#0a3a0a;
 ```
 
-### Module Map
+### Module Map 🗺️
 
 | Path                                         | Purpose                                                                                        |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -132,14 +152,14 @@ graph TB
 
 ---
 
-## Caching Strategy
+## Caching Strategy 📦
 
-[Worker](../../README.md) implements a two-tier caching strategy keyed by the
+[Worker][Worker] implements a two-tier caching strategy keyed by the
 build increment (`__INCREMENT__`, folded by `Rest Compile`). Cache names are
 `Core-<INCREMENT>` and `Asset-<INCREMENT>`. Activation deletes every cache not
 named in `CACHE`.
 
-### Cache Categories
+### Cache Categories 🗺️
 
 | Cache Name          | Strategy        | Resources                                                                             | Notes                                                                              |
 | ------------------- | --------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -161,7 +181,7 @@ graph TB
     classDef cache fill:#d4f5d4,stroke:#27ae60,stroke-width:1px,color:#0a3a0a;
 ```
 
-### Network-First Strategy (Core-&lt;INCREMENT&gt;)
+### Network-First Strategy (Core-&lt;INCREMENT&gt;) ⚙️
 
 ```text
 Request navigation (request.mode === "navigate")
@@ -180,7 +200,7 @@ Request navigation (request.mode === "navigate")
             - Return 503 text response if not cached
 ```
 
-### Cache-First Strategy (Asset-&lt;INCREMENT&gt;)
+### Cache-First Strategy (Asset-&lt;INCREMENT&gt;) ⚙️
 
 ```text
 Request static asset (/Static/Application/* or ?Skip=Intercept)
@@ -199,13 +219,13 @@ Request static asset (/Static/Application/* or ?Skip=Intercept)
 
 ---
 
-## Dynamic CSS Loading
+## Dynamic CSS Loading 🔬
 
-[Worker](../../README.md) implements a CSS loading strategy: JavaScript modules
+[Worker][Worker] implements a CSS loading strategy: JavaScript modules
 that `import 'styles.css'` are intercepted and served a JS module that calls
 `window._LOAD_CSS_WORKER`, which appends a `<link>` element.
 
-### CSS Import Interception
+### CSS Import Interception 🗺️
 
 ```text
 JavaScript module imports CSS
@@ -237,11 +257,11 @@ Worker serves the actual CSS cache-first from Asset-<INCREMENT>
 CSS loads via native browser <link> element
 ```
 
-### Two-Phase Loading
+### Two-Phase Loading ⚙️
 
-To avoid infinite interception, where [Worker](../../README.md) intercepts the
+To avoid infinite interception, where [Worker][Worker] intercepts the
 CSS URL, returns JS, and the JS triggers a new CSS fetch that is intercepted
-again, [Worker](../../README.md) uses a `?Skip=Intercept` query parameter.
+again, [Worker][Worker] uses a `?Skip=Intercept` query parameter.
 
 ```text
 Phase 1: JS module import('/Static/Application/styles.css')
@@ -273,7 +293,7 @@ sequenceDiagram
     DOM->>DOM: apply styles
 ```
 
-### Benefits
+### Benefits 📊
 
 | Aspect      | Without Worker                  | With Worker                     |
 | ----------- | ------------------------------- | ------------------------------- |
@@ -284,9 +304,9 @@ sequenceDiagram
 
 ---
 
-## Service Worker Lifecycle
+## Service Worker Lifecycle 🚀
 
-### Installation
+### Installation 📦
 
 ```text
 1. Sky loads Worker scripts in order:
@@ -306,7 +326,7 @@ sequenceDiagram
     - Calls self.skipWaiting()
 ```
 
-### Activation
+### Activation 🚀
 
 ```text
 4. Worker activate event fires:
@@ -324,7 +344,7 @@ sequenceDiagram
     - Other requests: browser default
 ```
 
-### Update Cycle
+### Update Cycle ⚙️
 
 ```text
 6. Register.ts waits for navigator.serviceWorker.ready, sets
@@ -361,11 +381,11 @@ graph LR
 
 ---
 
-## Client Scripts
+## Client Scripts 🧩
 
-[Worker](../../README.md) provides client-side scripts for integration.
+[Worker][Worker] provides client-side scripts for integration.
 
-### `Source/Worker/Register.ts`
+### `Source/Worker/Register.ts` 📋
 
 Registers the worker at scope `/` with `type: "module"`, applies the Trusted
 Types policy, sets session state, runs one update check per page load, and
@@ -407,7 +427,7 @@ graph LR
     classDef worker fill:#f0d0ff,stroke:#9b59b6,stroke-width:2px,color:#2c0050;
 ```
 
-### `Source/Worker/Policy.ts`
+### `Source/Worker/Policy.ts` 📋
 
 Creates the `WorkerApplication` Trusted Types policy and stores it at
 `window._POLICY_WORKER.WorkerApplication`.
@@ -421,7 +441,7 @@ Creates the `WorkerApplication` Trusted Types policy and stores it at
   about, never rethrown.
 - It runs before `Source/Worker/Register.ts` reads the policy.
 
-### `Source/Worker/CSS/Load.ts`
+### `Source/Worker/CSS/Load.ts` 📋
 
 Installs `window._LOAD_CSS_WORKER(CSS)`.
 
@@ -433,7 +453,7 @@ Installs `window._LOAD_CSS_WORKER(CSS)`.
 
 ---
 
-## Telemetry
+## Telemetry 📡
 
 Telemetry is OTLP only and development-opt-in. `Source/Worker.ts` imports
 `Source/Telemetry/Bridge.ts` only when `__DEV__` is true and calls
@@ -459,32 +479,31 @@ Telemetry is OTLP only and development-opt-in. `Source/Worker.ts` imports
 
 ---
 
-## Shim Compatibility
+## Shim Compatibility ⚙️
 
-| Low-Level Shim                             | Coverage Shim                                |
-| ------------------------------------------ | -------------------------------------------- |
-| Tier: `TierShim=Own` or `TierShim=Preempt` | Tier: `TierShim=Proxy` or `TierShim=Replace` |
-| Engine prototype hooks                     | Service routing and audit                    |
+| Low-Level Shim                | Coverage Shim                   |
+| ----------------------------- | ------------------------------- |
+| Tier: `TierShim=Own\|Preempt` | Tier: `TierShim=Proxy\|Replace` |
+| Engine prototype hooks        | Service routing + audit         |
 
-[Worker](../../README.md) has no shim-specific modules. It is a service worker,
-not affected by engine hooks, and `TierShim` defaults to `None`.
+> This Element supports the [`Land`][Land] 🏞️ deep-shim interception system.
+> Gated behind `TierShim` env var (default: `None` - zero overhead).
+>
+> **Worker shim architecture:** No shim-specific modules - service worker, not
+> affected by engine hooks.
 
 ---
 
-## Related Documentation
+## Related Documentation 📖
 
-- [Worker README](../../README.md) - Element overview
-- [DeepDive.md](./DeepDive.md) - advanced component details, telemetry, build
-  and configuration
-- [Sky](../../../Sky/Documentation/GitHub/Architecture.md) - UI layer
-  ([Worker](../../README.md) consumer)
-- [Wind](../../../Wind/Documentation/GitHub/Architecture.md) - service layer
-  ([Worker](../../README.md) integration)
-- [Rest](../../../Rest/Documentation/GitHub/Architecture.md) - compiler that
-  produces `Target/`
-- [BuildPipeline](../../../../Documentation/GitHub/BuildPipeline.md) - build
-  pipeline
-- [Polyfills](../../../../Documentation/GitHub/Polyfills.md) - polyfill layers
+- [Worker README][Worker README] - Element overview
+- [DeepDive.md][DeepDive.md] - advanced component details, telemetry, build and
+  configuration
+- [`Sky`][Sky Architecture] 🌌 - UI layer ([`Worker`][Worker] 🍩 consumer)
+- [`Wind`][Wind Architecture] 🍃 - service layer ([`Worker`][Worker] 🍩 integration)
+- [`Rest`][Rest Architecture] ⛱️ - compiler that produces `Target/`
+- [BuildPipeline][BuildPipeline] - build pipeline
+- [Polyfills][Polyfills] - polyfill layers
 
 ---
 
@@ -492,3 +511,35 @@ not affected by engine hooks, and `TierShim` defaults to `None`.
 ([Source/Open@Editor.Land](mailto:Source/Open@Editor.Land)) |
 [GitHub Repository](https://github.com/CodeEditorLand/Worker) |
 [Report an Issue](https://github.com/CodeEditorLand/Worker/issues)
+
+---
+
+## Reference Links 🔗
+
+[Air]: https://github.com/CodeEditorLand/Air
+[Cache]: https://github.com/CodeEditorLand/Cache
+[Cocoon]: https://github.com/CodeEditorLand/Cocoon
+[Common]: https://github.com/CodeEditorLand/Common
+[Echo]: https://github.com/CodeEditorLand/Echo
+[Editor]: https://github.com/DependencyCodeEditorLand/Editor
+[Exchange]: https://github.com/CodeEditorLand/Exchange
+[Grove]: https://github.com/CodeEditorLand/Grove
+[Land]: https://github.com/CodeEditorLand/Land
+[Maintain]: https://github.com/CodeEditorLand/Maintain
+[Mist]: https://github.com/CodeEditorLand/Mist
+[Mountain]: https://github.com/CodeEditorLand/Mountain
+[Rest]: https://github.com/CodeEditorLand/Rest
+[SideCar]: https://github.com/CodeEditorLand/SideCar
+[Sky]: https://github.com/CodeEditorLand/Sky
+[Vine]: https://github.com/CodeEditorLand/Vine
+[Water]: https://github.com/CodeEditorLand/Water
+[Wind]: https://github.com/CodeEditorLand/Wind
+[Worker]: https://github.com/CodeEditorLand/Worker
+[Worker README]: https://github.com/CodeEditorLand/Worker/blob/Current/README.md
+[DeepDive.md]: https://github.com/CodeEditorLand/Worker/blob/Current/Documentation/GitHub/DeepDive.md
+[Architecture.md]: https://github.com/CodeEditorLand/Worker/blob/Current/Documentation/GitHub/Architecture.md
+[BuildPipeline]: https://github.com/CodeEditorLand/Land/blob/Current/Documentation/GitHub/BuildPipeline.md
+[Polyfills]: https://github.com/CodeEditorLand/Land/blob/Current/Documentation/GitHub/Polyfills.md
+[Sky Architecture]: https://github.com/CodeEditorLand/Sky/blob/Current/Documentation/GitHub/Architecture.md
+[Wind Architecture]: https://github.com/CodeEditorLand/Wind/blob/Current/Documentation/GitHub/Architecture.md
+[Rest Architecture]: https://github.com/CodeEditorLand/Rest/blob/Current/Documentation/GitHub/Architecture.md

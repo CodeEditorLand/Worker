@@ -108,7 +108,7 @@ Please make sure your email includes:
     if known, the affected Element. Example:
     `Security Vulnerability Report: [Element Name] - [Brief Vulnerability Type]`
 2.  **Element Name:** The specific Land Element repository this vulnerability
-    pertains to (e.g., "[`Wind`][Wind] 🍃", "[Mountain][Mountain] ⛰️",
+    pertains to (e.g., "[`Wind`][Wind] 🍃", "[`Mountain`][Mountain] ⛰️",
     "[`Cocoon`][Cocoon] 🦋").
 3.  **Affected Version(s):** The specific version(s) or commit hash(es) of the
     Element where the vulnerability was identified.

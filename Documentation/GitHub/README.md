@@ -1,6 +1,6 @@
 # Worker - TypeScript Service Worker Element
 
-[Worker][Worker] 🍩 provides the service worker runtime for CodeEditorLand: it
+[`Worker`][Worker] 🍩 provides the service worker runtime for CodeEditorLand: it
 caches the workbench shell and `/Static/Application/*` assets, intercepts CSS
 module requests into a JavaScript module that loads a `<link>`, and provides
 navigation fallback.
@@ -16,7 +16,7 @@ Refer to [Architecture.md][Architecture.md] for the layer map and
 2. [Source map](#source-map)
 3. [Boundaries](#boundaries)
 4. [Shim Compatibility](#shim-compatibility)
-5. [Related Documentation](#related-documentation)
+5. [Documentation](#documentation)
 
 ---
 
@@ -48,7 +48,7 @@ Refer to [Architecture.md][Architecture.md] for the layer map and
   `Source/Telemetry/Bridge.ts` only when `__DEV__` is true.
 - **Build scripts.** Worker keeps `Source/Run.sh` (delegates to the compile) and
   `Source/prepublishOnly.sh` (`Rest Compile --Input Source --Output Target`);
-  [Maintain][Maintain] 💪🏻 owns the build/update/format CLI.
+  [`Maintain`][Maintain] 💪🏻 owns the build/update/format CLI.
 
 ## Source map 🗺️
 
@@ -79,11 +79,11 @@ Refer to [Architecture.md][Architecture.md] for the layer map and
   `Source/Worker/CSS/Load.ts`, `Source/Worker/Policy.ts` and
   `Source/Worker/Register.ts`.
 - [`Rest`][Rest] ⛱️ owns compilation: `Rest Compile` (OXC) compiles `Source/` to
-  `Target/` and folds `__DEV__` and `__INCREMENT__`; [Worker][Worker] 🍩 has no
+  `Target/` and folds `__DEV__` and `__INCREMENT__`; [`Worker`][Worker] 🍩 has no
   runtime dependencies.
-- [Mountain][Mountain] ⛰️ and [`Sky`][Sky] 🌌 serve the `/Static/Application/*`
-  tree that Worker caches; [Worker][Worker] 🍩 does not generate assets.
-- [Worker][Worker] 🍩 does not handle requests outside navigations,
+- [`Mountain`][Mountain] ⛰️ and [`Sky`][Sky] 🌌 serve the `/Static/Application/*`
+  tree that Worker caches; [`Worker`][Worker] 🍩 does not generate assets.
+- [`Worker`][Worker] 🍩 does not handle requests outside navigations,
   `Skip=Intercept` and `/Static/Application/*`; it leaves them to the browser.
 - Telemetry is OTLP only and development-opt-in; there is no analytics or
   tracking.
@@ -97,18 +97,18 @@ Refer to [Architecture.md][Architecture.md] for the layer map and
 | Tier: `TierShim=Own\|Preempt` | Tier: `TierShim=Proxy\|Replace` |
 | Engine prototype hooks        | Service routing + audit         |
 
-> [Worker][Worker] 🍩 has no shim-specific modules. It is a service worker, so
+> [`Worker`][Worker] 🍩 has no shim-specific modules. It is a service worker, so
 > it is not affected by engine hooks. `TierShim` selects no interception in this
 > Element (default: `None` - zero overhead).
 
-## Related Documentation 📖
+## Documentation 📖
 
 - [Architecture.md][Architecture.md] - caching, CSS interception, lifecycle and
   client scripts
 - [DeepDive.md][DeepDive.md] - advanced component details, telemetry, build and
   configuration
-- [`Sky`][Sky] 🌌 - UI layer ([Worker][Worker] 🍩 consumer)
-- [`Wind`][Wind] 🍃 - service layer ([Worker][Worker] 🍩 integration)
+- [`Sky`][Sky] 🌌 - UI layer ([`Worker`][Worker] 🍩 consumer)
+- [`Wind`][Wind] 🍃 - service layer ([`Worker`][Worker] 🍩 integration)
 - [`Rest`][Rest] ⛱️ - compiler that produces `Target/`
 - [BuildPipeline][BuildPipeline] - build pipeline
 - [Polyfills][Polyfills] - polyfill layers

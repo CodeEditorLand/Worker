@@ -114,7 +114,7 @@ opens from cache when the network is down, static assets load from cache, and
 stylesheet imports work from `JavaScript` modules. A new deployment switches to
 its own cache cleanly.
 
-**[Worker][Worker] 🍩 is engineered to:**
+**[`Worker`][Worker] 🍩 is engineered to:**
 
 - **Never delay a navigation.** The `Core-<INCREMENT>` put runs inside
   `Event.waitUntil` after the response is returned; a slow or failing cache
@@ -503,7 +503,7 @@ application origin).
 
 ### Integration 🔗
 
-| Consumer                    | How [Worker][Worker] 🍩 is Used                                                                                                                                                               |
+| Consumer                    | How [`Worker`][Worker] 🍩 is Used                                                                                                                                                               |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [**Sky**][Sky] 🌌           | Registers the worker from `window._WORKER` (default `/Worker.js`), loads the CSS loader, policy and registration scripts in that order, and allows the `WorkerApplication` policy in its CSP. |
 | [**Wind**][Wind] 🍃         | Renderer `IPC` service layer; reads assets from the `/Static/Application/*` tree that Worker caches.                                                                                          |
@@ -560,7 +560,7 @@ and `Test/Boundary.test.ts`.
 
 `__DEV__` and `__INCREMENT__` are folded by `Rest Compile` from the
 `Common::Build::Dev` and `Common::Build::Increment` providers;
-[Worker][Worker] 🍩's scripts do not pass `--Define` flags. `BASE_REMOTE` is
+[`Worker`][Worker] 🍩's scripts do not pass `--Define` flags. `BASE_REMOTE` is
 resolved at runtime in `Source/Worker.ts`:
 
 | Constant        | Source                                                                                                                                                                                     | Description                                                |
@@ -631,7 +631,7 @@ release builds ship with no telemetry.
 
 ## Compatibility 🔌
 
-[Worker][Worker] 🍩 is designed to be compatible with:
+[`Worker`][Worker] 🍩 is designed to be compatible with:
 
 | Target                      | Integration                                                                                                                                                            |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
