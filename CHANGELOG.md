@@ -1,9 +1,9 @@
 # Changelog - Worker
 
-[`Worker`][Worker] 🍩 is our service-worker / web-worker layer for the renderer -
-the bundle that handles background processing and shim caching for Wind/Sky.
-This file records what we built in our voice, version by version. Format adapted
-from [Keep a Changelog](https://keepachangelog.com/).
+[`Worker`][Worker] 🍩 is our service-worker / web-worker layer for the
+renderer - the bundle that handles background processing and shim caching for
+Wind/Sky. This file records what we built in our voice, version by version.
+Format adapted from [Keep a Changelog](https://keepachangelog.com/).
 
 ## [v2.1] - Full Workbench Lift (April 2026)
 

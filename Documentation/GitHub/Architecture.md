@@ -83,19 +83,17 @@ dependencies.
 
 - It provides caching for [`Land`][Land] 🏞️'s UI assets.
 - It implements a custom CSS import interceptor.
-- It is registered by [`Sky`][Sky] 🌌 at
-  application startup.
-- It is compiled by [`Rest`][Rest] ⛱️ from
-  `Source/` to `Target/`.
+- It is registered by [`Sky`][Sky] 🌌 at application startup.
+- It is compiled by [`Rest`][Rest] ⛱️ from `Source/` to `Target/`.
 
-| Attribute    | Value                                                                         |
-| ------------ | ----------------------------------------------------------------------------- |
-| Language     | TypeScript (compiled by [`Rest`][Rest] ⛱️) |
-| Runtime      | `ServiceWorker` API (browser built-in)                                        |
-| Dependencies | None (zero runtime deps)                                                      |
-| Consumed by  | [`Sky`][Sky] 🌌 (registered at startup)    |
-| Build        | `Source/prepublishOnly.sh` -> `Rest Compile`                                  |
-| Telemetry    | OTLP only, development-opt-in                                                 |
+| Attribute    | Value                                        |
+| ------------ | -------------------------------------------- |
+| Language     | TypeScript (compiled by [`Rest`][Rest] ⛱️)   |
+| Runtime      | `ServiceWorker` API (browser built-in)       |
+| Dependencies | None (zero runtime deps)                     |
+| Consumed by  | [`Sky`][Sky] 🌌 (registered at startup)      |
+| Build        | `Source/prepublishOnly.sh` -> `Rest Compile` |
+| Telemetry    | OTLP only, development-opt-in                |
 
 ---
 
@@ -154,8 +152,8 @@ graph TB
 
 ## Caching Strategy 📦
 
-[`Worker`][Worker] 🍩 implements a two-tier caching strategy keyed by the
-build increment (`__INCREMENT__`, folded by `Rest Compile`). Cache names are
+[`Worker`][Worker] 🍩 implements a two-tier caching strategy keyed by the build
+increment (`__INCREMENT__`, folded by `Rest Compile`). Cache names are
 `Core-<INCREMENT>` and `Asset-<INCREMENT>`. Activation deletes every cache not
 named in `CACHE`.
 
@@ -221,8 +219,8 @@ Request static asset (/Static/Application/* or ?Skip=Intercept)
 
 ## Dynamic CSS Loading 🔬
 
-[`Worker`][Worker] 🍩 implements a CSS loading strategy: JavaScript modules
-that `import 'styles.css'` are intercepted and served a JS module that calls
+[`Worker`][Worker] 🍩 implements a CSS loading strategy: JavaScript modules that
+`import 'styles.css'` are intercepted and served a JS module that calls
 `window._LOAD_CSS_WORKER`, which appends a `<link>` element.
 
 ### CSS Import Interception 🗺️
@@ -259,9 +257,9 @@ CSS loads via native browser <link> element
 
 ### Two-Phase Loading ⚙️
 
-To avoid infinite interception, where [`Worker`][Worker] 🍩 intercepts the
-CSS URL, returns JS, and the JS triggers a new CSS fetch that is intercepted
-again, [`Worker`][Worker] 🍩 uses a `?Skip=Intercept` query parameter.
+To avoid infinite interception, where [`Worker`][Worker] 🍩 intercepts the CSS
+URL, returns JS, and the JS triggers a new CSS fetch that is intercepted again,
+[`Worker`][Worker] 🍩 uses a `?Skip=Intercept` query parameter.
 
 ```text
 Phase 1: JS module import('/Static/Application/styles.css')
@@ -500,7 +498,8 @@ Telemetry is OTLP only and development-opt-in. `Source/Worker.ts` imports
 - [DeepDive.md][DeepDive.md] - advanced component details, telemetry, build and
   configuration
 - [`Sky`][Sky Architecture] 🌌 - UI layer ([`Worker`][Worker] 🍩 consumer)
-- [`Wind`][Wind Architecture] 🍃 - service layer ([`Worker`][Worker] 🍩 integration)
+- [`Wind`][Wind Architecture] 🍃 - service layer ([`Worker`][Worker] 🍩
+  integration)
 - [`Rest`][Rest Architecture] ⛱️ - compiler that produces `Target/`
 - [BuildPipeline][BuildPipeline] - build pipeline
 - [Polyfills][Polyfills] - polyfill layers
@@ -536,10 +535,17 @@ Telemetry is OTLP only and development-opt-in. `Source/Worker.ts` imports
 [Wind]: https://github.com/CodeEditorLand/Wind
 [Worker]: https://github.com/CodeEditorLand/Worker
 [Worker README]: https://github.com/CodeEditorLand/Worker/blob/Current/README.md
-[DeepDive.md]: https://github.com/CodeEditorLand/Worker/blob/Current/Documentation/GitHub/DeepDive.md
-[Architecture.md]: https://github.com/CodeEditorLand/Worker/blob/Current/Documentation/GitHub/Architecture.md
-[BuildPipeline]: https://github.com/CodeEditorLand/Land/blob/Current/Documentation/GitHub/BuildPipeline.md
-[Polyfills]: https://github.com/CodeEditorLand/Land/blob/Current/Documentation/GitHub/Polyfills.md
-[Sky Architecture]: https://github.com/CodeEditorLand/Sky/blob/Current/Documentation/GitHub/Architecture.md
-[Wind Architecture]: https://github.com/CodeEditorLand/Wind/blob/Current/Documentation/GitHub/Architecture.md
-[Rest Architecture]: https://github.com/CodeEditorLand/Rest/blob/Current/Documentation/GitHub/Architecture.md
+[DeepDive.md]:
+	https://github.com/CodeEditorLand/Worker/blob/Current/Documentation/GitHub/DeepDive.md
+[Architecture.md]:
+	https://github.com/CodeEditorLand/Worker/blob/Current/Documentation/GitHub/Architecture.md
+[BuildPipeline]:
+	https://github.com/CodeEditorLand/Land/blob/Current/Documentation/GitHub/BuildPipeline.md
+[Polyfills]:
+	https://github.com/CodeEditorLand/Land/blob/Current/Documentation/GitHub/Polyfills.md
+[Sky Architecture]:
+	https://github.com/CodeEditorLand/Sky/blob/Current/Documentation/GitHub/Architecture.md
+[Wind Architecture]:
+	https://github.com/CodeEditorLand/Wind/blob/Current/Documentation/GitHub/Architecture.md
+[Rest Architecture]:
+	https://github.com/CodeEditorLand/Rest/blob/Current/Documentation/GitHub/Architecture.md

@@ -79,10 +79,11 @@ Refer to [Architecture.md][Architecture.md] for the layer map and
   `Source/Worker/CSS/Load.ts`, `Source/Worker/Policy.ts` and
   `Source/Worker/Register.ts`.
 - [`Rest`][Rest] ⛱️ owns compilation: `Rest Compile` (OXC) compiles `Source/` to
-  `Target/` and folds `__DEV__` and `__INCREMENT__`; [`Worker`][Worker] 🍩 has no
-  runtime dependencies.
-- [`Mountain`][Mountain] ⛰️ and [`Sky`][Sky] 🌌 serve the `/Static/Application/*`
-  tree that Worker caches; [`Worker`][Worker] 🍩 does not generate assets.
+  `Target/` and folds `__DEV__` and `__INCREMENT__`; [`Worker`][Worker] 🍩 has
+  no runtime dependencies.
+- [`Mountain`][Mountain] ⛰️ and [`Sky`][Sky] 🌌 serve the
+  `/Static/Application/*` tree that Worker caches; [`Worker`][Worker] 🍩 does
+  not generate assets.
 - [`Worker`][Worker] 🍩 does not handle requests outside navigations,
   `Skip=Intercept` and `/Static/Application/*`; it leaves them to the browser.
 - Telemetry is OTLP only and development-opt-in; there is no analytics or

@@ -503,7 +503,7 @@ application origin).
 
 ### Integration 🔗
 
-| Consumer                    | How [`Worker`][Worker] 🍩 is Used                                                                                                                                                               |
+| Consumer                    | How [`Worker`][Worker] 🍩 is Used                                                                                                                                                             |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [**Sky**][Sky] 🌌           | Registers the worker from `window._WORKER` (default `/Worker.js`), loads the CSS loader, policy and registration scripts in that order, and allows the `WorkerApplication` policy in its CSP. |
 | [**Wind**][Wind] 🍃         | Renderer `IPC` service layer; reads assets from the `/Static/Application/*` tree that Worker caches.                                                                                          |

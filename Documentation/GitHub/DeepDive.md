@@ -428,8 +428,8 @@ graph TD
     MOUNTAIN --> UI
 ```
 
-[`Worker`][Worker] 🍩 does not own assets or events: [`Sky`][Sky] 🌌 registers it,
-[`Rest`][Rest] ⛱️ supplies the compiled `/Static/Application/*` tree that it
+[`Worker`][Worker] 🍩 does not own assets or events: [`Sky`][Sky] 🌌 registers
+it, [`Rest`][Rest] ⛱️ supplies the compiled `/Static/Application/*` tree that it
 caches, and [`Mountain`][Mountain] ⛰️ serves the application origin.
 [`Worker`][Worker] 🍩 is independent of the active route; the same worker serves
 every [`Sky`][Sky] 🌌 shell on the origin.
@@ -472,7 +472,7 @@ graph TD
     end
 ```
 
-#### Service Worker Integration Table
+### Service Worker Integration Table
 
 | Component         | Worker Integration                     | Caching Strategy                | Notes                                           |
 | :---------------- | :------------------------------------- | :------------------------------ | :---------------------------------------------- |
@@ -605,24 +605,20 @@ Telemetry is OTLP only and development-opt-in.
 | `Pipe`           | `http://127.0.0.1:4318`  | OTLP/HTTP collector base URL; an empty value disables sending                 |
 | `BASE_REMOTE`    | worker origin            | Query parameter of the worker URL; used for logging and message-origin checks |
 | `window._WORKER` | `/Worker.js`             | Worker script path read by `Source/Worker/Register.ts`                        |
-| `TierShim`       | `None`                   | Shim-layer selector; [`Worker`][Worker] 🍩 has no shim-specific modules         |
+| `TierShim`       | `None`                   | Shim-layer selector; [`Worker`][Worker] 🍩 has no shim-specific modules       |
 
 ---
 
 ## Related Documentation 📖
 
-- [Architecture.md][Architecture.md] - caching, CSS interception, lifecycle
-  and client scripts
-- [`Sky`][Sky Architecture] 🌌 -
-  UI layer ([`Worker`][Worker] 🍩 consumer)
-- [`Wind`][Wind Architecture] 🍃 -
-  Service layer ([`Worker`][Worker] 🍩 integration)
-- [`Rest`][Rest Architecture] ⛱️ -
-  Compiler that produces `Target/`
-- [BuildPipeline][BuildPipeline] -
-  Build pipeline
-- [Polyfills][Polyfills] -
-  Polyfill layers
+- [Architecture.md][Architecture.md] - caching, CSS interception, lifecycle and
+  client scripts
+- [`Sky`][Sky Architecture] 🌌 - UI layer ([`Worker`][Worker] 🍩 consumer)
+- [`Wind`][Wind Architecture] 🍃 - Service layer ([`Worker`][Worker] 🍩
+  integration)
+- [`Rest`][Rest Architecture] ⛱️ - Compiler that produces `Target/`
+- [BuildPipeline][BuildPipeline] - Build pipeline
+- [Polyfills][Polyfills] - Polyfill layers
 
 ---
 
@@ -654,10 +650,17 @@ Telemetry is OTLP only and development-opt-in.
 [Water]: https://github.com/CodeEditorLand/Water
 [Wind]: https://github.com/CodeEditorLand/Wind
 [Worker]: https://github.com/CodeEditorLand/Worker
-[Architecture.md]: https://github.com/CodeEditorLand/Worker/blob/Current/Documentation/GitHub/Architecture.md
-[DeepDive.md]: https://github.com/CodeEditorLand/Worker/blob/Current/Documentation/GitHub/DeepDive.md
-[BuildPipeline]: https://github.com/CodeEditorLand/Land/blob/Current/Documentation/GitHub/BuildPipeline.md
-[Polyfills]: https://github.com/CodeEditorLand/Land/blob/Current/Documentation/GitHub/Polyfills.md
-[Sky Architecture]: https://github.com/CodeEditorLand/Sky/blob/Current/Documentation/GitHub/Architecture.md
-[Wind Architecture]: https://github.com/CodeEditorLand/Wind/blob/Current/Documentation/GitHub/Architecture.md
-[Rest Architecture]: https://github.com/CodeEditorLand/Rest/blob/Current/Documentation/GitHub/Architecture.md
+[Architecture.md]:
+	https://github.com/CodeEditorLand/Worker/blob/Current/Documentation/GitHub/Architecture.md
+[DeepDive.md]:
+	https://github.com/CodeEditorLand/Worker/blob/Current/Documentation/GitHub/DeepDive.md
+[BuildPipeline]:
+	https://github.com/CodeEditorLand/Land/blob/Current/Documentation/GitHub/BuildPipeline.md
+[Polyfills]:
+	https://github.com/CodeEditorLand/Land/blob/Current/Documentation/GitHub/Polyfills.md
+[Sky Architecture]:
+	https://github.com/CodeEditorLand/Sky/blob/Current/Documentation/GitHub/Architecture.md
+[Wind Architecture]:
+	https://github.com/CodeEditorLand/Wind/blob/Current/Documentation/GitHub/Architecture.md
+[Rest Architecture]:
+	https://github.com/CodeEditorLand/Rest/blob/Current/Documentation/GitHub/Architecture.md
