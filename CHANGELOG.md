@@ -91,7 +91,7 @@ that everything else builds on.
   we wanted.
 - **Service-worker security and version tracking** (`36b0ada`, 2025-05-03).
 - **Generated web-worker bundle for extension-host communication** (`0e69a1c`,
-  2025-05-21). The Worker bundle [Cocoon][Cocoon] 🦋's renderer-side shim
+  2025-05-21). The Worker bundle [`Cocoon`][Cocoon] 🦋's renderer-side shim
   consumes.
 
 ### Changed
