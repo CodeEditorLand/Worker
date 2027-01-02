@@ -43,8 +43,7 @@
 worker runtime for [`Land`][Land] 🏞️; it caches navigations and
 `/Static/Application/*` assets, intercepts CSS module imports, and reads no
 `Research/Keys`, driver crates or `Research/` artifacts; boundary audited by
-`Boundary` (`MaintainBoundary` / `ElementBoundary` gates) and
-`Test/Boundary.test.ts`.
+`Boundary` (`MaintainBoundary` / `ElementBoundary` gates).
 
 The `Service Worker` for [`Land`][Land] 🏞️ - asset caching, offline support, and
 dynamic CSS loading 🍩
@@ -544,8 +543,8 @@ pnpm run type-check
 `vitest.config.ts` bakes `__DEV__=false` and `__INCREMENT__="test"`, so the
 suite exercises the production shape of the telemetry bridge. The suite covers
 `Test/Worker.test.ts`, `Test/Register.test.ts`, `Test/Load.test.ts`,
-`Test/Policy.test.ts`, `Test/Telemetry.test.ts`, `Test/Telemetry.Dev.test.ts`
-and `Test/Boundary.test.ts`.
+`Test/Policy.test.ts`, `Test/Telemetry.test.ts` and
+`Test/Telemetry.Dev.test.ts`.
 
 ### Available Scripts 💻
 
