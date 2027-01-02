@@ -67,6 +67,10 @@
 		"outDir": "Target",
 
 		"paths": {
+			"@codeeditorland/common/Target/Function/*": [
+				"../Common/Target/Function/*"
+			],
+
 			"@Asset/*": ["./Source/Asset/*"],
 
 			"@Class/*": ["./Source/Class/*"],

@@ -5,13 +5,21 @@
  *
  * ## Contract
  *
- * - Default export `(Name, StartMs, EndMs, Attributes?) -> void`: POSTs one `resourceSpans` payload to `<Pipe>/v1/traces` with millisecond-to-nanosecond timestamps; status `2` when `Name` contains `error`, else `1`.
+ * - Default export `(Name, StartMs, EndMs, Attributes?) -> void`: POSTs one `resourceSpans` payload built by the shared Common `OTLP` helper to `<Pipe>/v1/traces` with millisecond-to-nanosecond timestamps; status `2` when `Name` contains `error`, else `1`.
  * - `MUST NOT` send when `__DEV__` is false, when `Capture` or `Emit` is `"false"`, or when `Pipe` is empty (mechanism: early return).
  *
  * ## Limits
  *
  * - Does not retry, batch, or report failures; `fetch` promises are discarded.
+ * - Keeps its local fetch transport, `__DEV__` gate and `crypto` random source; the Common helper owns payload shape, timestamp/status conversion and ID lengths.
  */
+
+import {
+	BuildOTLPPayload,
+	NewSpanIdentifier,
+	OtlpSpanStatus,
+	UnixNanoStringFromMilliseconds,
+} from "@codeeditorland/common/Target/Function/OTLP.js";
 
 import Configuration from "./Configuration.js";
 import RandomHex from "./RandomHex.js";
@@ -33,60 +41,53 @@ export default (
 ): void => {
 	if (!Emit || !__DEV__ || Pipe === "") return;
 
-	const SpanIdentifier = RandomHex(8);
+	const SpanIdentifier = NewSpanIdentifier(RandomHex);
 
 	const TraceIdentifierResolved = TraceIdentifier();
 
-	const StatusCode = Name.includes("error") ? 2 : 1;
+	const StartNano = UnixNanoStringFromMilliseconds(StartMs);
 
-	const StartNano = String(BigInt(Math.floor(StartMs)) * 1_000_000n);
+	const EndNano = UnixNanoStringFromMilliseconds(EndMs);
 
-	const EndNano = String(BigInt(Math.floor(EndMs)) * 1_000_000n);
+	const Body = JSON.stringify(
+		BuildOTLPPayload({
+			ResourceAttributes: [
+				["service.name", "land-editor-worker"],
+				["service.version", "0.0.1"],
+				["land.tier", "worker"],
+			],
 
-	const Body = JSON.stringify({
-		resourceSpans: [
-			{
-				resource: {
-					attributes: [
-						{
-							key: "service.name",
-							value: { stringValue: "land-editor-worker" },
-						},
-						{
-							key: "service.version",
-							value: { stringValue: "0.0.1" },
-						},
-						{ key: "land.tier", value: { stringValue: "worker" } },
-					],
+			ScopeName: "land.worker",
+
+			ScopeVersion: "1.0.0",
+
+			Spans: [
+				{
+					Attributes,
+
+					EndNano,
+
+					Name,
+
+					SpanID: SpanIdentifier,
+
+					StartNano,
+
+					Status: OtlpSpanStatus(Name.includes("error")),
+
+					TraceID: TraceIdentifierResolved,
 				},
-				scopeSpans: [
-					{
-						scope: { name: "land.worker", version: "1.0.0" },
-						spans: [
-							{
-								attributes: Attributes.map(([Key, Value]) => ({
-									key: Key,
-									value: { stringValue: Value },
-								})),
-								endTimeUnixNano: EndNano,
-								kind: 1,
-								name: Name,
-								spanId: SpanIdentifier,
-								startTimeUnixNano: StartNano,
-								status: { code: StatusCode },
-								traceId: TraceIdentifierResolved,
-							},
-						],
-					},
-				],
-			},
-		],
-	});
+			],
+		}),
+	);
 
 	void fetch(`${Pipe.replace(/\/$/, "")}/v1/traces`, {
 		body: Body,
+
 		headers: { "Content-Type": "application/json" },
+
 		keepalive: true,
+
 		method: "POST",
 	}).catch(() => {});
 };

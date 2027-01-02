@@ -14,7 +14,7 @@
  *
  * ## Limits
  *
- * - Compiles `Source/Telemetry` (the `Bridge.ts` barrel and its `Bridge/*.ts` leaves) with the Rest compiler into a temporary directory with `__DEV__=true` and imports the emitted barrel so the development branch can run while `vitest.config.ts` keeps `__DEV__=false` for the production suite.
+ * - Compiles `Source/Telemetry` (the `Bridge.ts` barrel and its `Bridge/*.ts` leaves) plus the shared Common `TelemetryConfiguration.ts`/`OTLP.ts` helpers with the Rest compiler into a temporary directory with `__DEV__=true`, rewrites the Common package specifiers to the compiled helper path, and imports the emitted barrel so the development branch can run while `vitest.config.ts` keeps `__DEV__=false` for the production suite.
  * - Does not perform a real HTTP request; `fetch` is stubbed.
  */
 
@@ -25,6 +25,8 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+
+import { DefaultPipe } from "@codeeditorland/common/Target/Function/TelemetryConfiguration.js";
 
 const Root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -60,6 +62,19 @@ async function LoadBridge(
 	fs.cpSync(TelemetrySource, path.join(Input, "Telemetry"), {
 		recursive: true,
 	});
+
+	const CommonSource = path.resolve(Root, "../Common/TypeScript/Function");
+
+	const CommonInput = path.join(Input, "Common");
+
+	fs.mkdirSync(CommonInput, { recursive: true });
+
+	for (const Name of ["TelemetryConfiguration.ts", "OTLP.ts"]) {
+		fs.copyFileSync(
+			path.join(CommonSource, Name),
+			path.join(CommonInput, Name),
+		);
+	}
 
 	execFileSync(
 		RestBinary,
@@ -103,10 +118,11 @@ async function LoadBridge(
 
 	const Compiled = path.join(Output, "Telemetry/Bridge.js");
 
-	// The bridge leaves read `import.meta.env[Key]` dynamically, which a Rest
-	// `--Define import.meta.env.Key` rule cannot fold; inject this case's
-	// environment before each emitted module's first read (dependencies
-	// evaluate before the barrel body, so every leaf carries the assignment).
+	// The bridge leaves read `import.meta.env` through the shared Common helper,
+	// so rewrite the compiled Common package imports to the temporary helper
+	// output and inject this case's environment before each emitted module's
+	// first read (dependencies evaluate before the barrel body, so every leaf
+	// carries the assignment).
 	const PrependEnv = (Directory: string): void => {
 		for (const Entry of fs.readdirSync(Directory, {
 			withFileTypes: true,
@@ -116,10 +132,25 @@ async function LoadBridge(
 			if (Entry.isDirectory()) {
 				PrependEnv(Full);
 			} else if (Entry.name.endsWith(".js")) {
+				const Rewritten = fs.readFileSync(Full, "utf8").replace(
+					/@codeeditorland\/common\/Target\/Function\/([A-Za-z0-9_]+)\.js/g,
+					(_Match: string, Name: string): string => {
+						const Target = path.join(Output, "Common", `${Name}.js`);
+
+						const Relative = path
+							.relative(path.dirname(Full), Target)
+							.replace(/\\/g, "/");
+
+						return Relative.startsWith(".")
+							? Relative
+							: `./${Relative}`;
+					},
+				);
+
 				fs.writeFileSync(
 					Full,
 
-					`import.meta.env = ${JSON.stringify(Env)};\n${fs.readFileSync(Full, "utf8")}`,
+					`import.meta.env = ${JSON.stringify(Env)};\n${Rewritten}`,
 				);
 			}
 		}
@@ -208,7 +239,7 @@ describe("Worker telemetry bridge (development)", () => {
 
 		expect(ParseSpan(Fetch.mock.calls[0]![1]).status).toEqual({ code: 1 });
 
-		expect(Fetch.mock.calls[0]![0]).toBe("http://127.0.0.1:4318/v1/traces");
+		expect(Fetch.mock.calls[0]![0]).toBe(`${DefaultPipe}/v1/traces`);
 	});
 
 	it("captures zero-duration events with stringified properties", async () => {

@@ -7,11 +7,11 @@
  *
  * - Re-exports the default leaves `CaptureEvent`, `CaptureSpan`, `Initialize` and `TraceIdentifier` from `./Bridge/`.
  * - `CaptureEvent(Name, Properties?) -> void`: emits a zero-duration OTLP span named `Name` with `Properties` stringified as attributes.
- * - `CaptureSpan(Name, StartMs, EndMs, Attributes?) -> void`: POSTs one `resourceSpans` payload to `<Pipe>/v1/traces` with millisecond-to-nanosecond timestamps; status `2` when `Name` contains `error`, else `1`.
+ * - `CaptureSpan(Name, StartMs, EndMs, Attributes?) -> void`: POSTs one `resourceSpans` payload (shared Common `OTLP` builder) to `<Pipe>/v1/traces` with millisecond-to-nanosecond timestamps; status `2` when `Name` contains `error`, else `1`.
  * - `Initialize() -> void`: emits `land:worker:session:start` with `scope` set to `self.location.pathname` or `"unknown"`.
- * - `TraceIdentifier() -> string`: caches one 32-hex-character trace ID per worker from `crypto.getRandomValues`.
+ * - `TraceIdentifier() -> string`: caches one 32-hex-character trace ID per worker from `crypto.getRandomValues`, minted through the shared Common `NewTraceIdentifier` helper.
  * - `MUST NOT` send when `__DEV__` is false, when `Capture` or `Emit` is the string `"false"`, or when `Pipe` is empty (mechanism: early return in `CaptureEvent`/`CaptureSpan`).
- * - Configuration MUST come from `import.meta.env` with defaults `Pipe=http://127.0.0.1:4318`, `Capture`/`Emit` true; it is read once at module load by `Bridge/Configuration.ts`.
+ * - Configuration MUST come from `import.meta.env` parsed through the shared Common `TelemetryConfiguration` helper with `EnabledByDefaultPolicy` (`Pipe` defaults to Common `DefaultPipe`, `Capture`/`Emit` true, only literal `"false"` disables); it is read once at module load by `Bridge/Configuration.ts`.
  *
  * ## Limits
  *

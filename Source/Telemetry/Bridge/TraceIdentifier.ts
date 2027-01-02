@@ -5,12 +5,14 @@
  *
  * ## Contract
  *
- * - Default export `() -> string`: caches one 32-hex-character trace id per worker, generated once from `RandomHex(16)`.
+ * - Default export `() -> string`: caches one 32-hex-character trace id per worker, generated once through the shared Common `NewTraceIdentifier` helper from the local `RandomHex(16)` source.
  *
  * ## Limits
  *
  * - The id is cached for the module lifetime; no rotation.
  */
+
+import { NewTraceIdentifier } from "@codeeditorland/common/Target/Function/OTLP.js";
 
 import RandomHex from "./RandomHex.js";
 
@@ -19,7 +21,8 @@ let TraceIdentifierCached: string | undefined;
 
 /** Return the cached 32-hex-character trace id, generating it once. */
 export default (): string => {
-	if (!TraceIdentifierCached) TraceIdentifierCached = RandomHex(16);
+	if (!TraceIdentifierCached)
+		TraceIdentifierCached = NewTraceIdentifier(RandomHex);
 
 	return TraceIdentifierCached;
 };
