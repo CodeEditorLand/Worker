@@ -14,7 +14,7 @@
  *
  * ## Limits
  *
- * - Compiles `Source/Telemetry` (the `Bridge.ts` barrel and its `Bridge/*.ts` leaves) plus the shared Common `TelemetryConfiguration.ts`/`OTLP.ts` helpers with the Rest compiler into a temporary directory with `__DEV__=true`, rewrites the Common package specifiers to the compiled helper path, and imports the emitted barrel so the development branch can run while `vitest.config.ts` keeps `__DEV__=false` for the production suite.
+ * - Compiles `Source/Telemetry` (the `Bridge.ts` barrel and its `Bridge/*.ts` leaves) plus the shared Common `TelemetryConfiguration.ts`/`OTLP.ts` helpers and their generated `Generated/TelemetryConfiguration.ts` vocabulary with the Rest compiler into a temporary directory with `__DEV__=true`, rewrites the Common package specifiers to the compiled helper path, and imports the emitted barrel so the development branch can run while `vitest.config.ts` keeps `__DEV__=false` for the production suite.
  * - Does not perform a real HTTP request; `fetch` is stubbed.
  */
 
@@ -75,6 +75,15 @@ async function LoadBridge(
 			path.join(CommonInput, Name),
 		);
 	}
+
+	const GeneratedInput = path.join(Input, "Generated");
+
+	fs.mkdirSync(GeneratedInput, { recursive: true });
+
+	fs.copyFileSync(
+		path.resolve(Root, "../Common/TypeScript/Generated/TelemetryConfiguration.ts"),
+		path.join(GeneratedInput, "TelemetryConfiguration.ts"),
+	);
 
 	execFileSync(
 		RestBinary,
